@@ -1,20 +1,28 @@
 /**
- * Sincronização do app "Pulverização com drone · Safra 26/27" com esta planilha.
- * Cole este código em Extensões → Apps Script e implante como "App da Web".
- * O app envia os lançamentos (POST) e lê a planilha inteira de volta (GET).
+ * Sincronização do app "Pulverização com drone · Safra 26/27" com a planilha DRONE - Safra 26/27.
+ * Cole este código em Extensões → Apps Script (aberto a partir da planilha) e implante como "App da Web".
+ *
+ * Onde o app grava (aba SAFRA 26-27, a partir da linha 27, igual ao Excel):
+ *   Aplicações ........ A Data · B Fazenda · C Talhão · D Hectares · E Aplicador · F Valor (fórmula) · G Aplicação
+ *   Custos fixos ...... I Data · J Valor · K Motivo · L Responsável · M Pago?
+ *   Custos variáveis .. O Data · P Valor · Q Motivo · R Categoria · S Quant. · T Responsável · U Pago?
+ *   Pagamentos Leandro  O14:P23 (Data · Valor)
+ * Colunas de controle (o app usa para saber qual linha é qual): H, N, V e Q14:Q23.
+ * Talhões: aba LISTAS, coluna A. Janelas de fungicida: lidas da aba FUNGICIDAS.
  */
-const TABELAS = {
-  ap: { aba: 'Aplicações',         cols: ['data', 'faz', 'tal', 'ha', 'apl', 'tipo', null, 'id'] }, // coluna G (Valor) é fórmula
-  cf: { aba: 'Custos Fixos',       cols: ['data', 'valor', 'motivo', 'resp', 'pago', 'id'] },
-  cv: { aba: 'Custos Variáveis',   cols: ['data', 'valor', 'motivo', 'cat', 'qtd', 'resp', 'pago', 'id'] },
-  ta: { aba: 'Talhões',            cols: ['nome', 'faz', 'area', 'plantio', 'id'] },
-  pg: { aba: 'Pagamentos Leandro', cols: ['data', 'valor', 'id'] }
+const ABA = 'SAFRA 26-27';
+const PRIMEIRA = 27, ULTIMA = 1001;
+const BLOCOS = {
+  ap: { cols: { data: 1, faz: 2, tal: 3, ha: 4, apl: 5, tipo: 7 }, id: 8, formula: 6 },
+  cf: { cols: { data: 9, valor: 10, motivo: 11, resp: 12, pago: 13 }, id: 14 },
+  cv: { cols: { data: 15, valor: 16, motivo: 17, cat: 18, qtd: 19, resp: 20, pago: 21 }, id: 22 },
+  pg: { cols: { data: 15, valor: 16 }, id: 17, de: 14, ate: 23 }
 };
-const DATAS = ['data', 'plantio'];
-const NUMEROS = ['ha', 'valor', 'area'];
+const DATAS = ['data'];
+const NUMEROS = ['ha', 'valor'];
 
 function doGet() {
-  return executar(() => ({ ok: true, dados: lerTudo() }));
+  return executar(() => ({ ok: true, dados: lerTudo(), meta: lerMeta() }));
 }
 
 function doPost(e) {
@@ -41,77 +49,151 @@ function saida(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function aba(k) {
-  const sh = SpreadsheetApp.getActive().getSheetByName(TABELAS[k].aba);
-  if (!sh) throw new Error('Aba não encontrada: ' + TABELAS[k].aba);
+function planilha() { return SpreadsheetApp.getActive(); }
+function aba(nome) {
+  const sh = planilha().getSheetByName(nome);
+  if (!sh) throw new Error('Aba não encontrada: ' + nome);
   return sh;
 }
+function fuso() { return planilha().getSpreadsheetTimeZone(); }
 
-function linhas(k) {
-  const sh = aba(k), n = sh.getLastRow();
-  return n < 2 ? [] : sh.getRange(2, 1, n - 1, TABELAS[k].cols.length).getValues();
+function texto(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, fuso(), 'yyyy-MM-dd');
+  return v === null || v === undefined ? '' : v;
 }
 
-function vazia(cols, linha) {
-  return cols.every((c, j) => !c || c === 'id' || linha[j] === '' || linha[j] === null);
+/* Data "2026-12-08" vira número de série da planilha (sem problema de fuso). */
+function serial(iso) {
+  const p = String(iso).split('-').map(Number);
+  return (Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(1899, 11, 30)) / 86400000;
+}
+
+function deSerial(n) {
+  const d = new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000);
+  return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+}
+
+function faixa(k) {
+  const b = BLOCOS[k];
+  return { de: b.de || PRIMEIRA, ate: b.ate || ULTIMA };
+}
+
+/* Lê um bloco: devolve [{linha, valores{campo:valor}, id}] só das linhas preenchidas. */
+function lerBloco(sh, k) {
+  const b = BLOCOS[k], f = faixa(k);
+  const campos = Object.keys(b.cols);
+  const c0 = Math.min.apply(null, campos.map(c => b.cols[c]).concat([b.id]));
+  const c1 = Math.max.apply(null, campos.map(c => b.cols[c]).concat([b.id]));
+  const vals = sh.getRange(f.de, c0, f.ate - f.de + 1, c1 - c0 + 1).getValues();
+  const out = [];
+  vals.forEach((linha, i) => {
+    const o = {};
+    let cheio = false;
+    campos.forEach(c => {
+      const v = linha[b.cols[c] - c0];
+      if (v !== '' && v !== null) cheio = true;
+      o[c] = v;
+    });
+    out.push({ linha: f.de + i, valores: o, id: String(linha[b.id - c0] || ''), cheio: cheio });
+  });
+  return out;
 }
 
 function lerTudo() {
-  const fuso = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+  const sh = aba(ABA);
   const r = {};
-  for (const k in TABELAS) {
-    const cols = TABELAS[k].cols, iId = cols.indexOf('id'), sh = aba(k);
+  for (const k in BLOCOS) {
     r[k] = [];
-    linhas(k).forEach((linha, i) => {
-      if (vazia(cols, linha)) return;
-      let id = String(linha[iId] || '');
-      if (!id) { // linha digitada direto na planilha: ganha um ID para aparecer no app
-        id = Utilities.getUuid().replace(/-/g, '').slice(0, 14);
-        sh.getRange(i + 2, iId + 1).setValue(id);
+    const linhas = lerBloco(sh, k), f = faixa(k);
+    const ids = linhas.map(l => [l.id]);
+    let mudou = false;
+    linhas.forEach((l, i) => {
+      if (!l.cheio) return;
+      let id = l.id;
+      if (!id) { // linha antiga ou digitada na planilha: ganha um código para o app reconhecer
+        id = k + Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+        ids[i][0] = id;
+        mudou = true;
       }
       const o = { id: id };
-      cols.forEach((c, j) => {
-        if (!c || c === 'id') return;
-        let v = linha[j];
-        if (v instanceof Date) v = Utilities.formatDate(v, fuso, 'yyyy-MM-dd');
-        o[c] = v === null ? '' : v;
+      Object.keys(l.valores).forEach(c => {
+        let v = l.valores[c];
+        if (DATAS.indexOf(c) >= 0 && typeof v === 'number') v = deSerial(v);
+        o[c] = texto(v);
       });
+      if (o.tal !== undefined) o.tal = String(o.tal);
       r[k].push(o);
     });
+    if (mudou) sh.getRange(f.de, BLOCOS[k].id, ids.length, 1).setValues(ids);
   }
+  // Talhões: aba LISTAS, coluna A
+  const ls = aba('LISTAS'), n = ls.getLastRow();
+  r.ta = n < 2 ? [] : ls.getRange(2, 1, n - 1, 1).getValues()
+    .map(x => String(x[0]).trim()).filter(Boolean)
+    .map(nome => ({ id: 'ta:' + nome, nome: nome }));
   return r;
 }
 
+function lerMeta() {
+  const sh = aba(ABA);
+  const meta = { preco: Number(sh.getRange('D2').getValue()) || 80, com: Number(sh.getRange('S2').getValue()) || 3, fung: [] };
+  const fg = planilha().getSheetByName('FUNGICIDAS');
+  if (fg) {
+    fg.getRange('A7:I26').getValues().forEach(l => {
+      if (l[0] === '' || l[0] === null) return;
+      meta.fung.push({ tal: String(l[0]), plantio: texto(l[1]), ult: texto(l[2]), prox: String(l[5] || ''), ini: texto(l[6]), fim: texto(l[7]) });
+    });
+  }
+  return meta;
+}
+
 function aplicar(ops) {
+  const sh = aba(ABA);
   for (const op of ops) {
-    const t = TABELAS[op.k];
-    if (!t || !op.id) continue;
-    const cols = t.cols, iId = cols.indexOf('id'), sh = aba(op.k), v = linhas(op.k);
-    let i = v.findIndex(l => String(l[iId]) === String(op.id));
+    if (op.k === 'ta') { novoTalhao(op); continue; }
+    const b = BLOCOS[op.k];
+    if (!b || !op.id) continue;
+    const linhas = lerBloco(sh, op.k);
+    let l = linhas.find(x => x.id === String(op.id));
 
     if (op.op === 'del') {
-      if (i >= 0) sh.deleteRow(i + 2);
+      if (l) {
+        Object.keys(b.cols).forEach(c => sh.getRange(l.linha, b.cols[c]).clearContent());
+        sh.getRange(l.linha, b.id).clearContent();
+      }
       continue;
     }
     const d = op.data;
     if (!d) continue;
-    if (i < 0) { // nova linha logo após a última preenchida
+    if (!l) { // nova linha logo depois da última preenchida do bloco
       let ultima = -1;
-      v.forEach((l, j) => { if (!vazia(cols, l) || l[iId]) ultima = j; });
-      i = ultima + 1;
+      linhas.forEach((x, i) => { if (x.cheio || x.id) ultima = i; });
+      l = linhas[ultima + 1];
+      if (!l) throw new Error('Sem linhas livres em ' + (op.k === 'pg' ? 'PAGAMENTOS AO LEANDRO (O14:P23)' : ABA));
     }
-    const lin = i + 2;
-    cols.forEach((c, j) => {
-      if (!c) return; // não escreve sobre a fórmula do Valor
-      let x = c === 'id' ? op.id : d[c];
+    Object.keys(b.cols).forEach(c => {
+      let x = d[c];
       if (x === undefined || x === null) x = '';
-      if (DATAS.indexOf(c) >= 0 && x) {
-        const p = String(x).split('-').map(Number);
-        x = new Date(p[0], p[1] - 1, p[2], 12); // meio-dia evita troca de dia por fuso
-      } else if (NUMEROS.indexOf(c) >= 0 && x !== '') {
-        x = Number(x);
-      }
-      sh.getRange(lin, j + 1).setValue(x);
+      if (DATAS.indexOf(c) >= 0 && x) x = serial(x);
+      else if (NUMEROS.indexOf(c) >= 0 && x !== '') x = Number(x);
+      sh.getRange(l.linha, b.cols[c]).setValue(x);
     });
+    sh.getRange(l.linha, b.id).setValue(String(op.id));
+    if (b.formula) {
+      const fc = sh.getRange(l.linha, b.formula);
+      if (!fc.getFormula()) fc.setFormula('=IF(D' + l.linha + '="","",D' + l.linha + '*$D$2)');
+    }
   }
+}
+
+function novoTalhao(op) {
+  if (op.op !== 'set' || !op.data || !op.data.nome) return;
+  const nome = String(op.data.nome).trim();
+  const ls = aba('LISTAS'), n = Math.max(ls.getLastRow(), 1);
+  const existentes = n < 2 ? [] : ls.getRange(2, 1, n - 1, 1).getValues().map(x => String(x[0]).trim().toLowerCase());
+  if (existentes.indexOf(nome.toLowerCase()) >= 0) return;
+  // primeira linha vazia da coluna A
+  let lin = 2;
+  while (lin <= n && String(ls.getRange(lin, 1).getValue()).trim() !== '') lin++;
+  ls.getRange(lin, 1).setValue(nome);
 }
