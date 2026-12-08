@@ -82,6 +82,9 @@ nav a svg{width:24px;height:24px}nav a.on{color:var(--g2);font-weight:600}
 .note{font-size:13px;color:var(--mut)}
 @media(prefers-reduced-motion:no-preference){.sheet.on form{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
 @media(max-width:420px){.filt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar{grid-template-columns:5.5em minmax(0,1fr) auto}}
+.ro [data-new],.ro #bdel,.ro #cAplCard,.ro .go{display:none!important}
+.ro .row{cursor:default}
+.ro-note{background:#eef4ff;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}
 </style>
 </head>
 <body>
@@ -115,7 +118,7 @@ nav a svg{width:24px;height:24px}nav a.on{color:var(--g2);font-weight:600}
       <div class="acts" style="position:static;margin-top:6px"><button type="button" class="btn p" id="cSave">Salvar e sincronizar</button></div>
       <p class="note" id="cInfo"></p>
     </div>
-    <div class="card">
+    <div class="card" id="cAplCard">
       <h3 style="margin-top:0">Quem usa este celular?</h3>
       <p class="note">Já deixa o aplicador marcado na nova aplicação.</p>
       <div class="chips" id="cApl"></div>
@@ -156,8 +159,12 @@ const valor=a=>a.tipo===CATA?0:r2((+a.ha||0)*(+sfInfo(a.sf||'s2627').preco||80))
 
 let S={ap:{},cf:{},cv:{},ta:{},pg:{}},Q=[],busy=false,lastErr='',META={safras:{},fung:[]};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S={...S,...j.S};Q=j.Q||[];META={...META,...(j.M||{})}}}catch(e){}
-let CFG={url:'',apl:'',last:0,sf:'s2627'};try{CFG={...CFG,...JSON.parse(localStorage.getItem('drone_cfg')||'{}')}}catch(e){}
+let CFG={url:'',apl:'',last:0,sf:'s2627',papel:'dono'};try{CFG={...CFG,...JSON.parse(localStorage.getItem('drone_cfg')||'{}')}}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem('drone_cfg',JSON.stringify(CFG))}catch(e){}};
+/* Link de convite: ...?s=<endereço da planilha com chave> já deixa o celular configurado */
+{const u=new URLSearchParams(location.search).get('s');if(u&&/^https:\/\/script\.google\.com\//.test(u)){CFG.url=u;CFG.last=0;saveCfg();history.replaceState(null,'',location.pathname+(location.hash||'#inicio'))}}
+/* Acesso do Leandro: só consulta, sem valores em R$ (a planilha nem envia custos e preço para ele) */
+const RO=()=>CFG.papel==='leandro';
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,Q,M:META}))}catch(e){}};
 const all=k=>Object.values(S[k]).filter(x=>k==='ta'||(x.sf||'s2627')===CFG.sf).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.upd||0)-(a.upd||0));
 
@@ -171,7 +178,7 @@ async function flush(){
   if(!CFG.url||busy||!navigator.onLine){syncUI();return}
   busy=true;syncUI();
   try{
-    while(Q.length){
+    while(Q.length&&!RO()){
       const lote=Q.slice(0,100),ops=lote.map(q=>({k:q.k,id:q.id,op:q.op,sf:q.sf||(S[q.k][q.id]||{}).sf||'s2627',data:q.op==='set'?(S[q.k][q.id]||null):null}));
       const r=await fetch(CFG.url,{method:'POST',body:JSON.stringify({ops,quem:CFG.apl||''})}),j=await r.json();
       if(!j.ok)throw new Error(j.erro||'erro na planilha');
@@ -183,8 +190,12 @@ async function flush(){
       for(const q of Q)if(q.k===k){if(q.op==='set'&&S[k][q.id])m[q.id]=S[k][q.id];else delete m[q.id]}
       S[k]=m}
     if(j.meta)META={...META,...j.meta};
+    CFG.papel=(j.meta&&j.meta.papel)||'dono';
     CFG.last=Date.now();saveCfg();lastErr='';persist();render();
-  }catch(e){lastErr=navigator.onLine?String(e.message||e):''}
+  }catch(e){lastErr=navigator.onLine?String(e.message||e):'';
+    if(/acesso negado/i.test(lastErr)){ // link sem chave válida: apaga os dados guardados, menos o que ainda não foi enviado
+      const n={ap:{},cf:{},cv:{},ta:{},pg:{}};for(const q of Q)if(S[q.k]&&S[q.k][q.id])n[q.k][q.id]=S[q.k][q.id];
+      S=n;META={safras:{},fung:[]};persist();render()}}
   busy=false;syncUI();
 }
 function syncUI(){
@@ -257,6 +268,7 @@ $('#frm').addEventListener('input',ev=>{if(!cur)return;const n=ev.target.name;
     const fd=new FormData($('#frm'));const ha=num(fd.get('ha'));$('#calc').textContent=R(valor({ha:isFinite(ha)&&ha>0?ha:0,tipo:fd.get('tipo')}))}
   const er=ev.target.closest('.f')?.querySelector('.err');if(er)er.textContent=''});
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-new],[data-edit],[data-close],#bdel,[data-seg],[data-cseg],[data-pago]');if(!t)return;
+  if(RO()&&(t.dataset.new||t.dataset.edit||t.dataset.pago||t.id==='bdel'))return;
   if(t.dataset.new)open(t.dataset.new);
   else if(t.dataset.pago){ev.stopPropagation();const[k,id]=t.dataset.pago.split(':');const r=S[k][id];put(k,{...r,pago:r.pago==='Sim'?'Não':'Sim'});changed()}
   else if(t.dataset.edit){const[k,id]=t.dataset.edit.split(':');open(k,id)}
@@ -273,16 +285,17 @@ const sel=(id,l,opts,v)=>`<select id="${id}" aria-label="${l}"><option value="">
 document.addEventListener('change',ev=>{const id=ev.target.id;if(id==='fFaz'){F.faz=ev.target.value;F.tal=''}else if(id==='fTal')F.tal=ev.target.value;else if(id==='fApl')F.apl=ev.target.value;else return;render()});
 const day=d=>`<div class="d">${d?d.slice(8,10):'—'}<small>${d?MES[+d.slice(5,7)-1]+'/'+d.slice(2,4):''}</small></div>`;
 const tagPago=(k,r)=>`<button type="button" class="tag ${r.pago==='Sim'?'s':'n'}" data-pago="${k}:${esc(r.id)}" aria-label="Alternar pago">${r.pago==='Sim'?'Pago':'Não pago'}</button>`;
-function rowAp(a){return `<div class="row" data-edit="ap:${esc(a.id)}">${day(a.data)}<div class="t"><b>${esc(a.tal)}${a.tipo?' · '+esc(a.tipo):''}</b><span>${esc(a.faz)} · ${esc(a.apl)} · ${H(a.ha)}</span></div><div class="v">${R(valor(a))}</div></div>`}
+function rowAp(a){return `<div class="row" data-edit="ap:${esc(a.id)}">${day(a.data)}<div class="t"><b>${esc(a.tal)}${a.tipo?' · '+esc(a.tipo):''}</b><span>${esc(a.faz)} · ${esc(a.apl)} · ${H(a.ha)}</span></div><div class="v">${RO()?'':R(valor(a))}</div></div>`}
 function rowC(k,c){return `<div class="row" data-edit="${k}:${esc(c.id)}">${day(c.data)}<div class="t"><b>${esc(c.motivo||(k==='cv'?c.cat:'Custo fixo'))}</b><span>${k==='cv'?esc(c.cat)+(c.qtd?' · '+esc(c.qtd):'')+' · ':''}${esc(c.resp)}</span></div><div class="v">${R(c.valor)}<br>${tagPago(k,c)}</div></div>`}
 function lista(){
-  $('#segL').innerHTML=[['ap','Aplicações'],['cf','Custos fixos'],['cv','Custos variáveis']].map(([k,l])=>`<button type="button" data-seg="${k}" class="${F.tipo===k?'on':''}">${l}</button>`).join('');
+  if(RO())F.tipo='ap';
+  $('#segL').innerHTML=(RO()?[['ap','Aplicações']]:[['ap','Aplicações'],['cf','Custos fixos'],['cv','Custos variáveis']]).map(([k,l])=>`<button type="button" data-seg="${k}" class="${F.tipo===k?'on':''}">${l}</button>`).join('');
   let h='',items;
   if(F.tipo==='ap'){
     const tals=[...new Set(all('ap').filter(a=>!F.faz||a.faz===F.faz).map(a=>String(a.tal)))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));
     $('#filtros').innerHTML=`<div class="filt">${sel('fFaz','Fazenda',FAZ,F.faz)}${sel('fTal','Talhão',tals,F.tal)}${sel('fApl','Aplicador',APL,F.apl)}</div>`;
     items=all('ap').filter(a=>(!F.faz||a.faz===F.faz)&&(!F.tal||String(a.tal)===F.tal)&&(!F.apl||a.apl===F.apl));
-    h=`<div class="sum"><span>${items.length} lançamento${items.length===1?'':'s'}</span><span>${H(items.reduce((s,a)=>s+(+a.ha||0),0))} · ${R(items.reduce((s,a)=>s+valor(a),0))}</span></div>`+items.map(rowAp).join('');
+    h=`<div class="sum"><span>${items.length} lançamento${items.length===1?'':'s'}</span><span>${H(items.reduce((s,a)=>s+(+a.ha||0),0))}${RO()?'':' · '+R(items.reduce((s,a)=>s+valor(a),0))}</span></div>`+items.map(rowAp).join('');
   }else{
     $('#filtros').innerHTML='';items=all(F.tipo);
     const ab=items.filter(c=>c.pago!=='Sim').reduce((s,c)=>s+(+c.valor||0),0);
@@ -310,6 +323,16 @@ function painel(){
   const mesRaw=by(a=>a.data&&a.data.slice(0,7)),mes={};Object.keys(mesRaw).sort().forEach(k=>mes[MES[+k.slice(5,7)-1]+'/'+k.slice(2,4)]=mesRaw[k]);
   const cat={'Custos fixos':c.cf};CAT.forEach(x=>cat[x]=0);all('cv').forEach(v=>{if(v.cat)cat[v.cat]=(cat[v.cat]||0)+(+v.valor||0)});
   const ln=(l,v,cls='')=>`<div class="bar"><span>${l}</span><span></span><b class="${cls}">${v}</b></div>`;
+  if(RO()){const ps=all('pg');
+    $('#painel').innerHTML=`<div class="kpis"><div class="kpi hero"><span>Comissão a receber</span><b class="${c.saldo<0?'neg':''}">${R(c.saldo)}</b></div>
+    <div class="kpi"><span>Hectares aplicados (todos)</span><b>${H(c.ha)}</b></div><div class="kpi"><span>Hectares do Leandro</span><b>${H(c.haL)}</b></div></div>
+    <h3>Comissão do Leandro</h3><div class="card">${ln('Hectares do Leandro',H(c.haL))}${ln('Comissão (R$ '+String(c.com).replace('.',',')+'/ha)',R(c.devido))}${ln('Já pago',R(c.pago))}
+    <div class="bar"><span><b>Falta pagar</b></span><span></span><b class="big ${c.saldo<0?'neg':''}" style="font-size:26px">${R(c.saldo)}</b></div></div>
+    <h3>Pagamentos recebidos</h3><div class="card">${ps.length?ps.map(p=>ln(br(p.data),R(p.valor))).join(''):'<p class="empty">Nenhum pagamento registrado.</p>'}</div>
+    ${sfc().temTipo?`<h3>Hectares por aplicação</h3><div class="card">${bars(tp,H)}</div>`:''}
+    <h3>Hectares por aplicador</h3><div class="card">${bars(ap,H)}</div>
+    <h3>Hectares por fazenda</h3><div class="card">${bars(fz,H)}</div>
+    <h3>Hectares por mês</h3><div class="card">${bars(mes,H)}</div>`;return}
   $('#painel').innerHTML=`<div class="kpis">
   <div class="kpi hero"><span>Receita líquida</span><b class="${c.liq<0?'neg':''}">${R(c.liq)}</b></div>
   <div class="kpi"><span>Hectares aplicados</span><b>${H(c.ha)}</b></div>
@@ -361,7 +384,7 @@ function cad(){
   let h=`<button class="btn p add" type="button" data-new="${C}">+ ${NOVO[C]}</button>`;
   if(C==='ta'){const ts=talNomes();
     h+=(ts.length?ts.map(t=>`<div class="row" style="cursor:default"><div class="t"><b>${esc(t)}</b><span>${esc(fazDe(t))}</span></div></div>`).join(''):'<p class="empty">Nenhum talhão cadastrado.</p>')+'<p class="note">Lista da aba LISTAS da planilha. Para renomear ou apagar um talhão, faça direto na planilha.</p>'}
-  else{const ps=all('pg'),c=calc();h+=`<div class="sum"><span>Pago ${R(c.pago)}</span><span>A pagar ${R(c.saldo)}</span></div>`+(ps.length?ps.map(p=>`<div class="row" data-edit="pg:${esc(p.id)}">${day(p.data)}<div class="t"><b>Pagamento ao Leandro</b></div><div class="v">${R(p.valor)}</div></div>`).join(''):'<p class="empty">Nenhum pagamento registrado.</p>')}
+  else{const ps=all('pg'),c=calc();h+=(RO()?'<p class="ro-note">Acesso de consulta: os lançamentos são feitos pelo Inácio.</p>':'')+`<div class="sum"><span>Pago ${R(c.pago)}</span><span>A pagar ${R(c.saldo)}</span></div>`+(ps.length?ps.map(p=>`<div class="row" data-edit="pg:${esc(p.id)}">${day(p.data)}<div class="t"><b>Pagamento ao Leandro</b></div><div class="v">${R(p.valor)}</div></div>`).join(''):'<p class="empty">Nenhum pagamento registrado.</p>')}
   $('#cad').innerHTML=h;
 }
 function cfgInfo(){
@@ -380,13 +403,13 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 function home(){
   const c=calc(),f=fungi(),at=f.filter(x=>x.st==='ATRASADO').length,apl=f.filter(x=>x.st==='APLICAR').length,m=hoje().slice(0,7);
   const haM=c.ap.filter(a=>(a.data||'').startsWith(m)).reduce((s,a)=>s+(+a.ha||0),0);
-  $('#home').innerHTML=(CFG.url?'':`<a href="#cadastros" data-cfg class="card" style="display:block;text-decoration:none;color:inherit"><b>Configure a sincronização</b><br><span class="note">Sem ela, os dados ficam só neste celular. Toque aqui.</span></a>`)+`<div class="kpis"><div class="kpi"><span>Hectares no mês</span><b>${H(haM)}</b></div><div class="kpi"><span>Receita líquida</span><b class="${c.liq<0?'neg':''}">${R(c.liq)}</b></div></div>
+  $('#home').innerHTML=(RO()?'<p class="ro-note">Acesso de consulta do Leandro: aqui você acompanha as aplicações, os fungicidas e a sua comissão.</p>':'')+(CFG.url?'':`<a href="#cadastros" data-cfg class="card" style="display:block;text-decoration:none;color:inherit"><b>Configure a sincronização</b><br><span class="note">Sem ela, os dados ficam só neste celular. Toque aqui.</span></a>`)+`<div class="kpis"><div class="kpi"><span>Hectares no mês</span><b>${H(haM)}</b></div>${RO()?`<div class="kpi"><span>Comissão a receber</span><b class="${c.saldo<0?'neg':''}">${R(c.saldo)}</b></div>`:`<div class="kpi"><span>Receita líquida</span><b class="${c.liq<0?'neg':''}">${R(c.liq)}</b></div>`}</div>
   ${at||apl?`<a href="#fungicidas" class="card" style="display:block;text-decoration:none;color:inherit;margin-top:10px">${apl?`<b style="color:#2f8a4a">${apl} talhão${apl>1?'ões':''} para APLICAR</b>`:''}${apl&&at?' · ':''}${at?`<b class="neg">${at} ATRASADO${at>1?'S':''}</b>`:''}<br><span class="note">Ver janelas de fungicida</span></a>`:''}
   ${c.ap.length?'<h3>Últimas aplicações</h3>'+c.ap.slice(0,4).map(rowAp).join(''):''}`;
 }
 $('#safra').value=CFG.sf;
 $('#safra').addEventListener('change',e=>{CFG.sf=e.target.value;saveCfg();F.tal='';render();scrollTo(0,0)});
-function render(){home();lista();painel();fung();cad();syncUI()}
+function render(){document.body.classList.toggle('ro',RO());home();lista();painel();fung();cad();syncUI()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-cfg]')){C='cfg';render()}},true);
 route();render();flush();
 }

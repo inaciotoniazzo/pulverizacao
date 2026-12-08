@@ -11,6 +11,9 @@
  * Na aba SAFRINHA 2026 tudo fica uma coluna antes e não há coluna Aplicação; controle em G, M, U e P14:P23.
  * Talhões: aba LISTAS, coluna A. Janelas de fungicida: lidas da aba FUNGICIDAS.
  *
+ * Acesso: a aba oculta ACESSO guarda as chaves (B1 = Inácio, B2 = Leandro). O endereço do app termina em ?k=CHAVE.
+ *   Chave do Leandro: só consulta, sem custos e sem preço por hectare. Endereço sem chave válida é recusado.
+ *
  * Proteções:
  *   - Aba REGISTRO: cada inclusão, alteração ou exclusão feita pelo app vira uma linha (data/hora, quem, antes e depois).
  *   - Cópia diária: rode uma vez a função instalarBackup (botão Executar) para o Google copiar a planilha
@@ -40,12 +43,34 @@ const PRIMEIRA = 27;
 const DATAS = ['data'];
 const NUMEROS = ['ha', 'valor'];
 
-function doGet() {
-  return executar(() => ({ ok: true, dados: lerTudo(), meta: lerMeta() }));
+/* Quem está acessando: 'dono' (Inácio) ou 'leandro' (só consulta). Sem aba ACESSO, fica aberto como antes. */
+function papel(e) {
+  const sh = planilha().getSheetByName('ACESSO');
+  if (!sh) return 'dono';
+  const ch = sh.getRange('B1:B2').getValues().map(x => String(x[0]).trim());
+  if (!ch[0] && !ch[1]) return 'dono';
+  const k = String((e && e.parameter && e.parameter.k) || '').trim();
+  if (k && k === ch[0]) return 'dono';
+  if (k && k === ch[1]) return 'leandro';
+  throw new Error('Acesso negado: use o link de sincronização com a chave.');
+}
+
+function doGet(e) {
+  return executar(() => {
+    const p = papel(e), dados = lerTudo(), meta = lerMeta();
+    meta.papel = p;
+    if (p === 'leandro') {
+      dados.cf = [];
+      dados.cv = [];
+      for (const sf in meta.safras) delete meta.safras[sf].preco;
+    }
+    return { ok: true, dados: dados, meta: meta };
+  });
 }
 
 function doPost(e) {
   return executar(() => {
+    if (papel(e) !== 'dono') throw new Error('Este acesso é só para consulta.');
     const corpo = JSON.parse(e.postData.contents || '{}');
     aplicar(corpo.ops || [], String(corpo.quem || '').trim() || 'não informado');
     return { ok: true };
