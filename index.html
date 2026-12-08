@@ -173,7 +173,7 @@ async function flush(){
   try{
     while(Q.length){
       const lote=Q.slice(0,100),ops=lote.map(q=>({k:q.k,id:q.id,op:q.op,sf:q.sf||(S[q.k][q.id]||{}).sf||'s2627',data:q.op==='set'?(S[q.k][q.id]||null):null}));
-      const r=await fetch(CFG.url,{method:'POST',body:JSON.stringify({ops})}),j=await r.json();
+      const r=await fetch(CFG.url,{method:'POST',body:JSON.stringify({ops,quem:CFG.apl||''})}),j=await r.json();
       if(!j.ok)throw new Error(j.erro||'erro na planilha');
       Q=Q.filter(x=>!lote.includes(x));persist();syncUI();
     }

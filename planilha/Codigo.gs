@@ -10,6 +10,11 @@
  * Colunas de controle (o app usa para saber qual linha é qual): H, N, V e Q14:Q23.
  * Na aba SAFRINHA 2026 tudo fica uma coluna antes e não há coluna Aplicação; controle em G, M, U e P14:P23.
  * Talhões: aba LISTAS, coluna A. Janelas de fungicida: lidas da aba FUNGICIDAS.
+ *
+ * Proteções:
+ *   - Aba REGISTRO: cada inclusão, alteração ou exclusão feita pelo app vira uma linha (data/hora, quem, antes e depois).
+ *   - Cópia diária: rode uma vez a função instalarBackup (botão Executar) para o Google copiar a planilha
+ *     toda noite para a pasta "Backups DRONE" no seu Drive. Copias com mais de 60 dias vão para a lixeira.
  */
 const SAFRAS = {
   s2627: {
@@ -42,7 +47,7 @@ function doGet() {
 function doPost(e) {
   return executar(() => {
     const corpo = JSON.parse(e.postData.contents || '{}');
-    aplicar(corpo.ops || []);
+    aplicar(corpo.ops || [], String(corpo.quem || '').trim() || 'não informado');
     return { ok: true };
   });
 }
@@ -165,9 +170,64 @@ function lerMeta() {
   return meta;
 }
 
-function aplicar(ops) {
+const NOMES_BLOCO = { ap: 'Aplicações', cf: 'Custos fixos', cv: 'Custos variáveis', pg: 'Pagamentos ao Leandro', ta: 'Talhões' };
+const NOMES_CAMPO = { data: 'Data', faz: 'Fazenda', tal: 'Talhão', ha: 'Hectares', apl: 'Aplicador', tipo: 'Aplicação',
+  valor: 'Valor', motivo: 'Motivo', resp: 'Responsável', pago: 'Pago', cat: 'Categoria', qtd: 'Quant.', nome: 'Nome' };
+
+function abaRegistro() {
+  let sh = planilha().getSheetByName('REGISTRO');
+  if (!sh) {
+    sh = planilha().insertSheet('REGISTRO');
+    sh.getRange(1, 1, 1, 9).setValues([['Data/hora', 'Quem', 'Safra', 'Tabela', 'Ação', 'Linha', 'Antes', 'Depois', 'Código']])
+      .setFontWeight('bold').setBackground('#d9ead3');
+    sh.setFrozenRows(1);
+    sh.setColumnWidth(1, 130); sh.setColumnWidths(7, 2, 380);
+  }
+  return sh;
+}
+
+/* Texto legível de um lançamento: "Data 05/12/2026 · Talhão PIVO 3 · Hectares 42,92 ..." */
+function descrever(cols, v) {
+  if (!v) return '';
+  return cols.map(c => {
+    let x = v[c];
+    if (x === undefined || x === null || x === '') return '';
+    if (DATAS.indexOf(c) >= 0) {
+      if (typeof x === 'number') x = deSerial(x);
+      else if (x instanceof Date) x = Utilities.formatDate(x, fuso(), 'yyyy-MM-dd');
+      const p = String(x).split('-');
+      if (p.length === 3) x = p[2] + '/' + p[1] + '/' + p[0];
+    } else if (NUMEROS.indexOf(c) >= 0 && !isNaN(Number(x))) {
+      x = String(Number(x)).replace('.', ',');
+    } else if (typeof x === 'number') {
+      x = String(x).replace('.', ',');
+    }
+    return (NOMES_CAMPO[c] || c) + ' ' + x;
+  }).filter(Boolean).join(' · ');
+}
+
+function registrar(linhas) {
+  if (!linhas.length) return;
+  const sh = abaRegistro();
+  const agora = Utilities.formatDate(new Date(), fuso(), 'dd/MM/yyyy HH:mm:ss');
+  sh.getRange(sh.getLastRow() + 1, 1, linhas.length, 9).setValues(linhas.map(l => [agora].concat(l)));
+}
+
+function aplicar(ops, quem) {
+  const log = [];
+  try {
+    aplicarOps(ops, quem || 'não informado', log);
+  } finally {
+    registrar(log); // registra até o que foi gravado antes de um eventual erro
+  }
+}
+
+function aplicarOps(ops, quem, log) {
   for (const op of ops) {
-    if (op.k === 'ta') { novoTalhao(op); continue; }
+    if (op.k === 'ta') {
+      if (novoTalhao(op)) log.push([quem, '', NOMES_BLOCO.ta, 'incluiu', '', '', 'Nome ' + String(op.data.nome).trim(), '']);
+      continue;
+    }
     const sf = SAFRAS[op.sf] ? op.sf : 's2627';
     const b = SAFRAS[sf].blocos[op.k];
     if (!b || !op.id) continue;
@@ -175,15 +235,20 @@ function aplicar(ops) {
     const linhas = lerBloco(sh, sf, op.k);
     let l = linhas.find(x => x.id === String(op.id));
 
+    const cols = Object.keys(b.cols), nomeSf = SAFRAS[sf].nome, bloco = NOMES_BLOCO[op.k] || op.k;
+
     if (op.op === 'del') {
       if (l) {
-        Object.keys(b.cols).forEach(c => sh.getRange(l.linha, b.cols[c]).clearContent());
+        cols.forEach(c => sh.getRange(l.linha, b.cols[c]).clearContent());
         sh.getRange(l.linha, b.id).clearContent();
+        log.push([quem, nomeSf, bloco, 'apagou', l.linha, descrever(cols, l.valores), '', String(op.id)]);
       }
       continue;
     }
     const d = op.data;
     if (!d) continue;
+    const antes = l ? descrever(cols, l.valores) : '';
+    const novo = !l;
     if (!l) { // nova linha logo depois da última preenchida do bloco
       let ultima = -1;
       linhas.forEach((x, i) => { if (x.cheio || x.id) ultima = i; });
@@ -202,17 +267,50 @@ function aplicar(ops) {
       const fc = sh.getRange(l.linha, b.formula);
       if (!fc.getFormula()) fc.setFormula('=IF(D' + l.linha + '="","",D' + l.linha + '*$D$2)');
     }
+    const depois = descrever(cols, d);
+    if (novo) log.push([quem, nomeSf, bloco, 'incluiu', l.linha, '', depois, String(op.id)]);
+    else if (antes !== depois) log.push([quem, nomeSf, bloco, 'alterou', l.linha, antes, depois, String(op.id)]);
   }
 }
 
 function novoTalhao(op) {
-  if (op.op !== 'set' || !op.data || !op.data.nome) return;
+  if (op.op !== 'set' || !op.data || !op.data.nome) return false;
   const nome = String(op.data.nome).trim();
   const ls = aba('LISTAS'), n = Math.max(ls.getLastRow(), 1);
   const existentes = n < 2 ? [] : ls.getRange(2, 1, n - 1, 1).getValues().map(x => String(x[0]).trim().toLowerCase());
-  if (existentes.indexOf(nome.toLowerCase()) >= 0) return;
+  if (existentes.indexOf(nome.toLowerCase()) >= 0) return false;
   // primeira linha vazia da coluna A
   let lin = 2;
   while (lin <= n && String(ls.getRange(lin, 1).getValue()).trim() !== '') lin++;
   ls.getRange(lin, 1).setValue(nome);
+  return true;
+}
+
+/* ---------- Cópia de segurança diária ---------- */
+const PASTA_BACKUP = 'Backups DRONE';
+const DIAS_BACKUP = 60;
+
+/* Rode esta função UMA vez (selecione "instalarBackup" no topo e clique em Executar). */
+function instalarBackup() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === 'fazerBackup')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('fazerBackup').timeBased().everyDays(1).atHour(23).create();
+  fazerBackup(); // já faz a primeira cópia agora
+  abaRegistro();
+}
+
+function fazerBackup() {
+  const ss = planilha();
+  const it = DriveApp.getFoldersByName(PASTA_BACKUP);
+  const pasta = it.hasNext() ? it.next() : DriveApp.createFolder(PASTA_BACKUP);
+  const nome = ss.getName() + ' - backup ' + Utilities.formatDate(new Date(), fuso(), 'yyyy-MM-dd HH-mm');
+  DriveApp.getFileById(ss.getId()).makeCopy(nome, pasta);
+  // limpa cópias antigas (só as desta pasta e desta planilha)
+  const limite = Date.now() - DIAS_BACKUP * 86400000;
+  const arqs = pasta.getFiles();
+  while (arqs.hasNext()) {
+    const f = arqs.next();
+    if (f.getName().indexOf(ss.getName() + ' - backup ') === 0 && f.getDateCreated().getTime() < limite) f.setTrashed(true);
+  }
 }
