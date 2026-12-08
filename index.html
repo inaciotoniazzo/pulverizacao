@@ -88,7 +88,7 @@ nav a svg{width:24px;height:24px}nav a.on{color:var(--g2);font-weight:600}
 </style>
 </head>
 <body>
-<header><h1>Pulverização com drone<select id="safra" aria-label="Safra"><option value="s2627">Safra 26/27</option><option value="sfr26">Safrinha 2026</option></select></h1><span class="pill" id="sync"><i></i>Conectando…</span></header>
+<header><h1>Pulverização com drone<select id="safra" aria-label="Safra"><option value="s2627">Safra 26/27</option><option value="sfr26">Safrinha 2026</option><option value="geral">Geral</option></select></h1><span class="pill" id="sync"><i></i>Conectando…</span></header>
 <main>
 <section data-v="inicio">
   <div class="go">
@@ -155,6 +155,9 @@ const r2=v=>Math.round(v*100)/100;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const sfInfo=sf=>({preco:80,com:3,comNaLiquida:sf!=='sfr26',temTipo:sf!=='sfr26',...((META.safras||{})[sf]||{})});
 const sfc=()=>sfInfo(CFG.sf);
+/* No modo Geral, lançamento novo vai para a safra da data (Safrinha 2026 até 31/07/2026, depois Safra 26/27) */
+const sfDaData=d=>d&&d<='2026-07-31'?'sfr26':'s2627';
+const SFS=['sfr26','s2627'];
 const valor=a=>a.tipo===CATA?0:r2((+a.ha||0)*(+sfInfo(a.sf||'s2627').preco||80));
 
 let S={ap:{},cf:{},cv:{},ta:{},pg:{}},Q=[],busy=false,lastErr='',META={safras:{},fung:[]};
@@ -166,9 +169,9 @@ const saveCfg=()=>{try{localStorage.setItem('drone_cfg',JSON.stringify(CFG))}cat
 /* Acesso do Leandro: só consulta, sem valores em R$ (a planilha nem envia custos e preço para ele) */
 const RO=()=>CFG.papel==='leandro';
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,Q,M:META}))}catch(e){}};
-const all=k=>Object.values(S[k]).filter(x=>k==='ta'||(x.sf||'s2627')===CFG.sf).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.upd||0)-(a.upd||0));
+const all=(k,sf=CFG.sf)=>Object.values(S[k]).filter(x=>k==='ta'||sf==='geral'||(x.sf||'s2627')===sf).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.upd||0)-(a.upd||0));
 
-function put(k,o){if(k!=='ta'&&!o.sf)o.sf=CFG.sf;o.id=o.id||uid();o.upd=Date.now();S[k][o.id]=o;Q=Q.filter(q=>!(q.k===k&&q.id===o.id));Q.push({k,id:o.id,op:'set'});persist()}
+function put(k,o){if(k!=='ta'&&!o.sf)o.sf=CFG.sf==='geral'?sfDaData(o.data):CFG.sf;o.id=o.id||uid();o.upd=Date.now();S[k][o.id]=o;Q=Q.filter(q=>!(q.k===k&&q.id===o.id));Q.push({k,id:o.id,op:'set'});persist()}
 function del(k,id){const sf=(S[k][id]||{}).sf||'s2627';delete S[k][id];Q=Q.filter(q=>!(q.k===k&&q.id===id));Q.push({k,id,op:'del',sf});persist()}
 let tmr;function changed(){render();clearTimeout(tmr);tmr=setTimeout(flush,800)}
 
@@ -285,7 +288,7 @@ const sel=(id,l,opts,v)=>`<select id="${id}" aria-label="${l}"><option value="">
 document.addEventListener('change',ev=>{const id=ev.target.id;if(id==='fFaz'){F.faz=ev.target.value;F.tal=''}else if(id==='fTal')F.tal=ev.target.value;else if(id==='fApl')F.apl=ev.target.value;else return;render()});
 const day=d=>`<div class="d">${d?d.slice(8,10):'—'}<small>${d?MES[+d.slice(5,7)-1]+'/'+d.slice(2,4):''}</small></div>`;
 const tagPago=(k,r)=>`<button type="button" class="tag ${r.pago==='Sim'?'s':'n'}" data-pago="${k}:${esc(r.id)}" aria-label="Alternar pago">${r.pago==='Sim'?'Pago':'Não pago'}</button>`;
-function rowAp(a){return `<div class="row" data-edit="ap:${esc(a.id)}">${day(a.data)}<div class="t"><b>${esc(a.tal)}${a.tipo?' · '+esc(a.tipo):''}</b><span>${esc(a.faz)} · ${esc(a.apl)} · ${H(a.ha)}</span></div><div class="v">${RO()?'':R(valor(a))}</div></div>`}
+function rowAp(a){return `<div class="row" data-edit="ap:${esc(a.id)}">${day(a.data)}<div class="t"><b>${esc(a.tal)}${a.tipo?' · '+esc(a.tipo):''}</b><span>${esc(a.faz)} · ${esc(a.apl)} · ${H(a.ha)}${CFG.sf==='geral'?' · '+(a.sf==='sfr26'?'Safrinha':'Safra 26/27'):''}</span></div><div class="v">${RO()?'':R(valor(a))}</div></div>`}
 function rowC(k,c){return `<div class="row" data-edit="${k}:${esc(c.id)}">${day(c.data)}<div class="t"><b>${esc(c.motivo||(k==='cv'?c.cat:'Custo fixo'))}</b><span>${k==='cv'?esc(c.cat)+(c.qtd?' · '+esc(c.qtd):'')+' · ':''}${esc(c.resp)}</span></div><div class="v">${R(c.valor)}<br>${tagPago(k,c)}</div></div>`}
 function lista(){
   if(RO())F.tipo='ap';
@@ -307,14 +310,20 @@ function lista(){
 /* ---------- painel ---------- */
 const bars=(m,fmt)=>{const e=Object.entries(m);if(!e.length)return '<p class="empty">Sem dados ainda.</p>';const mx=Math.max(...e.map(x=>x[1]),1e-9);
   return e.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div><i style="width:${(v/mx*100).toFixed(1)}%"></i></div><b>${fmt(v)}</b></div>`).join('')};
-function calc(){
-  const sum=(l,f)=>l.reduce((t,x)=>t+(+f(x)||0),0),ap=all('ap'),cfl=all('cf'),cvl=all('cv'),com=+sfc().com||3;
+function calc1(sf){const I=sfInfo(sf);
+  const sum=(l,f)=>l.reduce((t,x)=>t+(+f(x)||0),0),ap=all('ap',sf),cfl=all('cf',sf),cvl=all('cv',sf),com=+I.com||3;
   const ha=sum(ap,a=>a.ha),rec=sum(ap,valor),cf=sum(cfl,c=>c.valor),cv=sum(cvl,c=>c.valor);
-  const haL=sum(ap.filter(a=>a.apl==='Leandro'),a=>a.ha),pago=sum(all('pg'),p=>p.valor),devido=r2(haL*com),saldo=r2(devido-pago);
+  const haL=sum(ap.filter(a=>a.apl==='Leandro'),a=>a.ha),pago=sum(all('pg',sf),p=>p.valor),devido=r2(haL*com),saldo=r2(devido-pago);
   const pes={};RESP.forEach(r=>{const l=cfl.concat(cvl).filter(c=>c.resp===r),t=sum(l,c=>c.valor),pg=sum(l.filter(c=>c.pago==='Sim'),c=>c.valor);pes[r]={t,pg,f:t-pg}});
   const roma=sum(cvl.filter(c=>c.cat==='Ajudante'&&c.pago==='Sim'),c=>c.valor);
   // Receita líquida igual à planilha (SAFRA 26-27!D9): receita − custos fixos − variáveis − comissão do Leandro a pagar
-  return {ap,ha,rec,cf,cv,liq:rec-cf-cv-(sfc().comNaLiquida?saldo:0),haL,com,devido,pago,saldo,pes,roma}}
+  return {ap,ha,rec,cf,cv,liq:rec-cf-cv-(I.comNaLiquida?saldo:0),haL,com,devido,pago,saldo,pes,roma,avo:rec-pes.AT.f}}
+/* Geral = soma das safras, cada uma com a sua regra (igual ao RESUMO GERAL da planilha) */
+function calcG(){const ps=SFS.map(calc1),s=f=>ps.reduce((t,c)=>t+(+f(c)||0),0),pes={};
+  RESP.forEach(r=>pes[r]={t:s(c=>c.pes[r].t),pg:s(c=>c.pes[r].pg),f:s(c=>c.pes[r].f)});
+  const o={ap:all('ap','geral'),pes,com:ps[1].com};['ha','rec','cf','cv','liq','haL','devido','pago','saldo','roma','avo'].forEach(k=>o[k]=s(c=>c[k]));
+  const rcb=(META.avo||[]).reduce((t,x)=>t+(+x.valor||0),0);o.rcb=rcb;o.final=o.avo-rcb;return o}
+const calc=()=>CFG.sf==='geral'?calcG():calc1(CFG.sf);
 function painel(){
   const c=calc(),by=(f,list=c.ap)=>{const m={};for(const a of list){const k=f(a);if(k)m[k]=(m[k]||0)+(+a.ha||0)}return m};
   const ap={};APL.forEach(x=>ap[x]=0);Object.assign(ap,by(a=>a.apl));
@@ -333,8 +342,9 @@ function painel(){
     <h3>Hectares por aplicador</h3><div class="card">${bars(ap,H)}</div>
     <h3>Hectares por fazenda</h3><div class="card">${bars(fz,H)}</div>
     <h3>Hectares por mês</h3><div class="card">${bars(mes,H)}</div>`;return}
+  const g=calcG(),G=CFG.sf==='geral',temAvo=Array.isArray(META.avo);
   $('#painel').innerHTML=`<div class="kpis">
-  <div class="kpi hero"><span>Receita líquida</span><b class="${c.liq<0?'neg':''}">${R(c.liq)}</b></div>
+  ${G?`<div class="kpi hero"><span>Saldo final (negativo = eu devo)</span><b class="${g.final<0?'neg':''}">${R(g.final)}</b></div><div class="kpi"><span>Receita líquida</span><b class="${c.liq<0?'neg':''}">${R(c.liq)}</b></div>`:`<div class="kpi hero"><span>Receita líquida</span><b class="${c.liq<0?'neg':''}">${R(c.liq)}</b></div>`}
   <div class="kpi"><span>Hectares aplicados</span><b>${H(c.ha)}</b></div>
   <div class="kpi"><span>Receita bruta</span><b>${R(c.rec)}</b></div>
   <div class="kpi"><span>Custos fixos</span><b>${R(c.cf)}</b></div>
@@ -346,7 +356,9 @@ function painel(){
   <div class="bar"><span><b>Falta pagar</b></span><span></span><b class="big ${c.saldo<0?'neg':''}" style="font-size:26px">${R(c.saldo)}</b></div>
   <button class="btn p add" type="button" data-new="pg" style="margin:10px 0 0">Registrar pagamento</button></div>
   <h3>Acertos</h3><div class="card">
-  ${ln('A receber do avô',R(c.rec))}${ln('Custos do avô a pagar (AT)',R(c.pes.AT.f))}${ln('<b>Saldo com o avô</b>',R(c.rec-c.pes.AT.f),c.rec-c.pes.AT.f<0?'neg':'')}</div>
+  ${ln('A receber do avô',R(c.rec))}${ln('Custos do avô a pagar (AT)',R(c.pes.AT.f))}${ln('<b>Saldo com o avô</b>'+(G?' (todas as safras)':''),R(c.avo),c.avo<0?'neg':'')}
+  ${temAvo?`${ln('Já recebido do avô (geral)',R(g.rcb))}<div class="bar"><span><b>SALDO FINAL</b>${G?'':' (todas as safras)'}<br><span class="note">negativo = eu devo</span></span><span></span><b class="big ${g.final<0?'neg':''}" style="font-size:26px">${R(g.final)}</b></div>`:''}</div>
+  ${G&&temAvo?`<h3>Recebido do avô</h3><div class="card">${META.avo.length?META.avo.map(x=>ln(esc(x.desc||'Pagamento')+' · '+br(x.data),R(x.valor))).join(''):'<p class="empty">Nenhum recebimento.</p>'}<p class="note" style="margin:6px 0 0">Para lançar um recebimento, use a aba RESUMO GERAL da planilha.</p></div>`:''}
   <h3>Acerto por pessoa</h3><div class="card"><p class="note" style="margin:0 0 6px">AT = avô · RT = pai · IT = Inácio</p>
   ${RESP.map(r=>ln(r+' · total '+R(c.pes[r].t),'falta '+R(c.pes[r].f))).join('')}</div>
   ${sfc().temTipo?`<h3>Hectares por aplicação</h3><div class="card">${bars(tp,H)}</div>`:''}
@@ -370,7 +382,7 @@ function fungi(){
 const STL={AGUARDAR:'AGUARDAR',APLICAR:'APLICAR',ATRASADO:'ATRASADO',CONCLUIDO:'CONCLUÍDO',SEM:'SEM DATA'};
 function fung(){
   const f=fungi(),nome=p=>String(p||'').replace(/^F(\d)$/,'Fungicida $1');
-  $('#fung').innerHTML=(CFG.sf!=='s2627'?'<p class="card">O controle de fungicidas é da <b>Safra 26/27</b>.</p>':'')+(f.length?f.map(x=>`<div class="card fg c-${x.st}"><div class="top"><h3 style="margin:0">${esc(x.tal)}</h3><span class="st">${STL[x.st]}</span></div>
+  $('#fung').innerHTML=(CFG.sf==='sfr26'?'<p class="card">O controle de fungicidas é da <b>Safra 26/27</b>.</p>':'')+(f.length?f.map(x=>`<div class="card fg c-${x.st}"><div class="top"><h3 style="margin:0">${esc(x.tal)}</h3><span class="st">${STL[x.st]}</span></div>
   <dl><div><dt>Último feito</dt><dd>${x.ult?br(x.ult):'Nenhum'}</dd></div><div><dt>DAP</dt><dd>${x.dap==null?'—':x.dap+' dias'}</dd></div>
   <div><dt>Próximo</dt><dd>${x.st==='CONCLUIDO'?'—':x.st==='SEM'?'—':esc(nome(x.prox))+'<br>'+br(ddate(x.ini))+' a '+br(ddate(x.fim))+'<br><span class="note">'+x.quando+'</span>'}</dd></div></dl></div>`).join('')
   +'<p class="note">Os talhões, datas de plantio e o último fungicida vêm da aba FUNGICIDAS da planilha e se atualizam a cada sincronização.</p>'
@@ -403,7 +415,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 function home(){
   const c=calc(),f=fungi(),at=f.filter(x=>x.st==='ATRASADO').length,apl=f.filter(x=>x.st==='APLICAR').length,m=hoje().slice(0,7);
   const haM=c.ap.filter(a=>(a.data||'').startsWith(m)).reduce((s,a)=>s+(+a.ha||0),0);
-  $('#home').innerHTML=(RO()?'<p class="ro-note">Acesso de consulta do Leandro: aqui você acompanha as aplicações, os fungicidas e a sua comissão.</p>':'')+(CFG.url?'':`<a href="#cadastros" data-cfg class="card" style="display:block;text-decoration:none;color:inherit"><b>Configure a sincronização</b><br><span class="note">Sem ela, os dados ficam só neste celular. Toque aqui.</span></a>`)+`<div class="kpis"><div class="kpi"><span>Hectares no mês</span><b>${H(haM)}</b></div>${RO()?`<div class="kpi"><span>Comissão a receber</span><b class="${c.saldo<0?'neg':''}">${R(c.saldo)}</b></div>`:`<div class="kpi"><span>Receita líquida</span><b class="${c.liq<0?'neg':''}">${R(c.liq)}</b></div>`}</div>
+  $('#home').innerHTML=(RO()?'<p class="ro-note">Acesso de consulta do Leandro: aqui você acompanha as aplicações, os fungicidas e a sua comissão.</p>':'')+(CFG.url?'':`<a href="#cadastros" data-cfg class="card" style="display:block;text-decoration:none;color:inherit"><b>Configure a sincronização</b><br><span class="note">Sem ela, os dados ficam só neste celular. Toque aqui.</span></a>`)+`<div class="kpis"><div class="kpi"><span>Hectares no mês</span><b>${H(haM)}</b></div>${RO()?`<div class="kpi"><span>Comissão a receber</span><b class="${c.saldo<0?'neg':''}">${R(c.saldo)}</b></div>`:`<div class="kpi"><span>Receita líquida</span><b class="${c.liq<0?'neg':''}">${R(c.liq)}</b></div>`}</div>${!RO()&&Array.isArray(META.avo)?(g=>`<a href="#painel" class="kpi hero" style="display:block;text-decoration:none;color:#fff;margin-top:10px"><span>Saldo final · geral (negativo = eu devo)</span><b class="${g.final<0?'neg':''}">${R(g.final)}</b></a>`)(calcG()):''}
   ${at||apl?`<a href="#fungicidas" class="card" style="display:block;text-decoration:none;color:inherit;margin-top:10px">${apl?`<b style="color:#2f8a4a">${apl} talhão${apl>1?'ões':''} para APLICAR</b>`:''}${apl&&at?' · ':''}${at?`<b class="neg">${at} ATRASADO${at>1?'S':''}</b>`:''}<br><span class="note">Ver janelas de fungicida</span></a>`:''}
   ${c.ap.length?'<h3>Últimas aplicações</h3>'+c.ap.slice(0,4).map(rowAp).join(''):''}`;
 }

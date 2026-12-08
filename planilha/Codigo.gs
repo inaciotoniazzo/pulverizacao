@@ -59,6 +59,7 @@ function doGet(e) {
   return executar(() => {
     const p = acesso(e).papel, dados = lerTudo(), meta = lerMeta();
     meta.papel = p;
+    if (p === 'dono') meta.avo = lerAvo();
     if (p === 'leandro') {
       dados.cf = [];
       dados.cv = [];
@@ -237,6 +238,23 @@ function registrar(linhas) {
   const sh = abaRegistro();
   const agora = Utilities.formatDate(new Date(), fuso(), 'dd/MM/yyyy HH:mm:ss');
   sh.getRange(sh.getLastRow() + 1, 1, linhas.length, 9).setValues(linhas.map(l => [agora].concat(l)));
+}
+
+/* RESUMO GERAL: lista "PAGAMENTOS RECEBIDOS DO AVÔ" (entre o título e "TOTAL RECEBIDO DO AVÔ"). */
+function lerAvo() {
+  const sh = planilha().getSheetByName('RESUMO GERAL');
+  if (!sh) return [];
+  const v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 3).getValues();
+  let i = v.findIndex(l => /PAGAMENTOS RECEBIDOS DO AV/i.test(String(l[0])));
+  if (i < 0) return [];
+  const out = [];
+  for (i = i + 2; i < v.length && !/TOTAL RECEBIDO/i.test(String(v[i][0])); i++) {
+    const val = Number(v[i][2]);
+    if (!val) continue;
+    const d = v[i][1];
+    out.push({ desc: String(v[i][0] || ''), data: typeof d === 'number' ? deSerial(d) : texto(d), valor: val });
+  }
+  return out;
 }
 
 function aplicar(ops, quem) {
