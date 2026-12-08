@@ -1,5 +1,5 @@
 /**
- * Sincronização do app "Pulverização com drone · Safra 26/27" com a planilha DRONE - Safra 26/27.
+ * Sincronização do app "Pulverização com drone" com a planilha DRONE - Safra 26/27 (abas SAFRA 26-27 e SAFRINHA 2026).
  * Cole este código em Extensões → Apps Script (aberto a partir da planilha) e implante como "App da Web".
  *
  * Onde o app grava (aba SAFRA 26-27, a partir da linha 27, igual ao Excel):
@@ -8,16 +8,30 @@
  *   Custos variáveis .. O Data · P Valor · Q Motivo · R Categoria · S Quant. · T Responsável · U Pago?
  *   Pagamentos Leandro  O14:P23 (Data · Valor)
  * Colunas de controle (o app usa para saber qual linha é qual): H, N, V e Q14:Q23.
+ * Na aba SAFRINHA 2026 tudo fica uma coluna antes e não há coluna Aplicação; controle em G, M, U e P14:P23.
  * Talhões: aba LISTAS, coluna A. Janelas de fungicida: lidas da aba FUNGICIDAS.
  */
-const ABA = 'SAFRA 26-27';
-const PRIMEIRA = 27, ULTIMA = 1001;
-const BLOCOS = {
-  ap: { cols: { data: 1, faz: 2, tal: 3, ha: 4, apl: 5, tipo: 7 }, id: 8, formula: 6 },
-  cf: { cols: { data: 9, valor: 10, motivo: 11, resp: 12, pago: 13 }, id: 14 },
-  cv: { cols: { data: 15, valor: 16, motivo: 17, cat: 18, qtd: 19, resp: 20, pago: 21 }, id: 22 },
-  pg: { cols: { data: 15, valor: 16 }, id: 17, de: 14, ate: 23 }
+const SAFRAS = {
+  s2627: {
+    nome: 'Safra 26/27', aba: 'SAFRA 26-27', ultima: 1001, preco: 'D2', com: 'S2', comNaLiquida: true,
+    blocos: {
+      ap: { cols: { data: 1, faz: 2, tal: 3, ha: 4, apl: 5, tipo: 7 }, id: 8, formula: 6 },
+      cf: { cols: { data: 9, valor: 10, motivo: 11, resp: 12, pago: 13 }, id: 14 },
+      cv: { cols: { data: 15, valor: 16, motivo: 17, cat: 18, qtd: 19, resp: 20, pago: 21 }, id: 22 },
+      pg: { cols: { data: 15, valor: 16 }, id: 17, de: 14, ate: 23 }
+    }
+  },
+  sfr26: {
+    nome: 'Safrinha 2026', aba: 'SAFRINHA 2026', ultima: 1000, preco: 'D2', com: 'R2', comNaLiquida: false,
+    blocos: {
+      ap: { cols: { data: 1, faz: 2, tal: 3, ha: 4, apl: 5 }, id: 7, formula: 6 },
+      cf: { cols: { data: 8, valor: 9, motivo: 10, resp: 11, pago: 12 }, id: 13 },
+      cv: { cols: { data: 14, valor: 15, motivo: 16, cat: 17, qtd: 18, resp: 19, pago: 20 }, id: 21 },
+      pg: { cols: { data: 14, valor: 15 }, id: 16, de: 14, ate: 23 }
+    }
+  }
 };
+const PRIMEIRA = 27;
 const DATAS = ['data'];
 const NUMEROS = ['ha', 'valor'];
 
@@ -73,14 +87,14 @@ function deSerial(n) {
   return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
 }
 
-function faixa(k) {
-  const b = BLOCOS[k];
-  return { de: b.de || PRIMEIRA, ate: b.ate || ULTIMA };
+function faixa(sf, k) {
+  const b = SAFRAS[sf].blocos[k];
+  return { de: b.de || PRIMEIRA, ate: b.ate || SAFRAS[sf].ultima };
 }
 
 /* Lê um bloco: devolve [{linha, valores{campo:valor}, id}] só das linhas preenchidas. */
-function lerBloco(sh, k) {
-  const b = BLOCOS[k], f = faixa(k);
+function lerBloco(sh, sf, k) {
+  const b = SAFRAS[sf].blocos[k], f = faixa(sf, k);
   const campos = Object.keys(b.cols);
   const c0 = Math.min.apply(null, campos.map(c => b.cols[c]).concat([b.id]));
   const c1 = Math.max.apply(null, campos.map(c => b.cols[c]).concat([b.id]));
@@ -100,31 +114,32 @@ function lerBloco(sh, k) {
 }
 
 function lerTudo() {
-  const sh = aba(ABA);
-  const r = {};
-  for (const k in BLOCOS) {
-    r[k] = [];
-    const linhas = lerBloco(sh, k), f = faixa(k);
-    const ids = linhas.map(l => [l.id]);
-    let mudou = false;
-    linhas.forEach((l, i) => {
-      if (!l.cheio) return;
-      let id = l.id;
-      if (!id) { // linha antiga ou digitada na planilha: ganha um código para o app reconhecer
-        id = k + Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-        ids[i][0] = id;
-        mudou = true;
-      }
-      const o = { id: id };
-      Object.keys(l.valores).forEach(c => {
-        let v = l.valores[c];
-        if (DATAS.indexOf(c) >= 0 && typeof v === 'number') v = deSerial(v);
-        o[c] = texto(v);
+  const r = { ap: [], cf: [], cv: [], pg: [] };
+  for (const sf in SAFRAS) {
+    const sh = aba(SAFRAS[sf].aba);
+    for (const k in SAFRAS[sf].blocos) {
+      const b = SAFRAS[sf].blocos[k], linhas = lerBloco(sh, sf, k), f = faixa(sf, k);
+      const ids = linhas.map(l => [l.id]);
+      let mudou = false;
+      linhas.forEach((l, i) => {
+        if (!l.cheio) return;
+        let id = l.id;
+        if (!id) { // linha antiga ou digitada na planilha: ganha um código para o app reconhecer
+          id = k + Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+          ids[i][0] = id;
+          mudou = true;
+        }
+        const o = { id: id, sf: sf };
+        Object.keys(l.valores).forEach(c => {
+          let v = l.valores[c];
+          if (DATAS.indexOf(c) >= 0 && typeof v === 'number') v = deSerial(v);
+          o[c] = texto(v);
+        });
+        if (o.tal !== undefined) o.tal = String(o.tal);
+        r[k].push(o);
       });
-      if (o.tal !== undefined) o.tal = String(o.tal);
-      r[k].push(o);
-    });
-    if (mudou) sh.getRange(f.de, BLOCOS[k].id, ids.length, 1).setValues(ids);
+      if (mudou) sh.getRange(f.de, b.id, ids.length, 1).setValues(ids);
+    }
   }
   // Talhões: aba LISTAS, coluna A
   const ls = aba('LISTAS'), n = ls.getLastRow();
@@ -135,8 +150,11 @@ function lerTudo() {
 }
 
 function lerMeta() {
-  const sh = aba(ABA);
-  const meta = { preco: Number(sh.getRange('D2').getValue()) || 80, com: Number(sh.getRange('S2').getValue()) || 3, fung: [] };
+  const meta = { safras: {}, fung: [] };
+  for (const sf in SAFRAS) {
+    const c = SAFRAS[sf], sh = aba(c.aba);
+    meta.safras[sf] = { nome: c.nome, preco: Number(sh.getRange(c.preco).getValue()) || 80, com: Number(sh.getRange(c.com).getValue()) || 3, comNaLiquida: c.comNaLiquida, temTipo: !!c.blocos.ap.cols.tipo };
+  }
   const fg = planilha().getSheetByName('FUNGICIDAS');
   if (fg) {
     fg.getRange('A7:I26').getValues().forEach(l => {
@@ -148,12 +166,13 @@ function lerMeta() {
 }
 
 function aplicar(ops) {
-  const sh = aba(ABA);
   for (const op of ops) {
     if (op.k === 'ta') { novoTalhao(op); continue; }
-    const b = BLOCOS[op.k];
+    const sf = SAFRAS[op.sf] ? op.sf : 's2627';
+    const b = SAFRAS[sf].blocos[op.k];
     if (!b || !op.id) continue;
-    const linhas = lerBloco(sh, op.k);
+    const sh = aba(SAFRAS[sf].aba);
+    const linhas = lerBloco(sh, sf, op.k);
     let l = linhas.find(x => x.id === String(op.id));
 
     if (op.op === 'del') {
@@ -169,7 +188,7 @@ function aplicar(ops) {
       let ultima = -1;
       linhas.forEach((x, i) => { if (x.cheio || x.id) ultima = i; });
       l = linhas[ultima + 1];
-      if (!l) throw new Error('Sem linhas livres em ' + (op.k === 'pg' ? 'PAGAMENTOS AO LEANDRO (O14:P23)' : ABA));
+      if (!l) throw new Error('Sem linhas livres em ' + SAFRAS[sf].aba + (op.k === 'pg' ? ' (PAGAMENTOS AO LEANDRO)' : ''));
     }
     Object.keys(b.cols).forEach(c => {
       let x = d[c];

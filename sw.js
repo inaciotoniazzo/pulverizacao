@@ -1,5 +1,5 @@
 // Mantém o app funcionando sem internet.
-const CACHE = 'pulverizacao-v2';
+const CACHE = 'pulverizacao-v3';
 const APP = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
