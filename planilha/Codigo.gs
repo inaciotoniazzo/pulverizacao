@@ -211,6 +211,17 @@ function achaCodigo(id) {
   return out;
 }
 
+/* Nome do talhão como está na lista da aba LISTAS (coluna A), para a planilha não marcar "fora da lista".
+   Procura pelo nome e pelos "outros nomes" do cadastro em TALHOES. Se não achar, grava como veio. */
+function nomeDaLista(nome, faz) {
+  nome = String(nome || '').trim();
+  const lista = ler('LISTAS', 'A2:A100').map(x => String(x[0] || '').trim()).filter(Boolean);
+  const igual = c => lista.find(x => nrm(x) === nrm(c));
+  if (igual(nome)) return igual(nome);
+  const t = ler('TALHOES', 'A2:E300').find(x => nrm(x[0]) === nrm(nome) && (!faz || !x[1] || nrm(x[1]) === nrm(faz)));
+  if (t) for (const c of [t[0]].concat(String(t[4] || '').split(';'))) { const k = igual(String(c).replace(/\*/g, '').trim()); if (k) return k; }
+  return nome;
+}
 function descAp(v, dd) { return `Data ${dd} · Fazenda ${v.faz} · Talhão ${v.tal} · Hectares ${v.ha} · Aplicador ${v.quem} · Aplicação ${v.tipo}`; }
 
 function novo(op, quem) {
@@ -221,7 +232,7 @@ function novo(op, quem) {
   let g = { safra: S.nome };
   if (k === 'ap') {
     const r = livre(sh, 1, PRIMEIRA, ULTIMA);
-    grava(sh, r, 1, [d, v.faz, tnum(v.tal), n2(v.ha), v.quem]);
+    grava(sh, r, 1, [d, v.faz, tnum(nomeDaLista(v.tal, v.faz)), n2(v.ha), v.quem]);
     grava(sh, r, 7, [v.tipo, id]);
     const fc = sh.getRange(r, 6);
     if (!fc.getFormula()) fc.setFormula('=IF(D' + r + '="","",D' + r + '*$D$2)');
@@ -301,7 +312,7 @@ function editar(op, quem) {
   const antes = textoDe(o), sh = o.sh, r = o.row;
   let depois;
   if (k === 'ap') {
-    grava(sh, r, 1, [d, v.faz, tnum(v.tal), n2(v.ha), v.quem]);
+    grava(sh, r, 1, [d, v.faz, tnum(nomeDaLista(v.tal, v.faz)), n2(v.ha), v.quem]);
     grava(sh, r, 7, [v.tipo, code]);
     depois = descAp(v, dd);
   } else if (k === 'rec') {
