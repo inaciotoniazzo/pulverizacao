@@ -298,13 +298,17 @@ function showErr(e){const s=$('#status');s.hidden=false;s.className='msg err';
   $('#upd').textContent='Sem conexão com a planilha';}
 /* ---------- ligar o app à planilha ---------- */
 function pedeConexao(){const s=$('#status');s.hidden=false;s.className='msg cx';$('#upd').textContent='Ainda não ligado à planilha';
-  s.innerHTML='<b style="color:var(--ink)">Ligar o app à planilha</b><p class="note" style="margin:4px 0 12px">Abra o link que o Inácio mandou para você. Ou cole aqui o endereço e a chave:</p><label class="sr" for="cx-u">Endereço</label><input id="cx-u" placeholder="Endereço (https://script.google.com/…/exec)" autocomplete="off"><label class="sr" for="cx-k">Chave</label><input id="cx-k" placeholder="Chave de acesso" autocomplete="off"><button type="button" class="pri" id="cx-ok">Ligar</button>';}
-function liga(url,k){url=String(url||'').trim();k=String(k||'').trim();
-  if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)||!k){toast('Confira o endereço e a chave.',false);return false}
-  CX={url,k};LS.set('conexaoDrone',JSON.stringify(CX));LS.set('dadosDrone',null);D=null;load();return true}
+  s.innerHTML='<b style="color:var(--ink)">Ligar o app à planilha</b><p class="note" style="margin:4px 0 12px">Copie o link que o Inácio mandou para você (no WhatsApp: segure o dedo no link → Copiar) e cole aqui:</p><label class="sr" for="cx-u">Link</label><input id="cx-u" placeholder="Cole o link aqui" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="pri" id="cx-ok">Ligar</button>';}
+function lerLink(t){t=String(t||'').trim();let url='',k='';
+  try{const a=new URL(t);if(a.hash.includes('u=')){const h=new URLSearchParams(a.hash.slice(1));url=h.get('u')||'';k=h.get('k')||''}
+   else if(/script\.google/.test(a.hostname)){k=a.searchParams.get('k')||'';a.searchParams.delete('k');url=a.href}}catch(e){}
+  return {url,k}}
+function liga(link){const {url,k}=lerLink(link);
+  if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)||!k){toast('Esse link não parece certo. Copie o link inteiro de novo.',false);return false}
+  CX={url:url.trim(),k:k.trim()};LS.set('conexaoDrone',JSON.stringify(CX));LS.set('dadosDrone',null);D=null;load();return true}
 function desliga(){CX=null;LS.set('conexaoDrone',null);LS.set('dadosDrone',null);D=null;PAPEL='completo';aplicaPapel();
   ['#v-inicio','#v-hist','#v-fung','#v-cad'].forEach(s=>$(s).innerHTML='');go('inicio');pedeConexao()}
-$('#status').addEventListener('click',e=>{if(e.target.id==='cx-ok')liga($('#cx-u').value,$('#cx-k').value);if(e.target.id==='cx-troca')desliga()});
+$('#status').addEventListener('click',e=>{if(e.target.id==='cx-ok')liga($('#cx-u').value);if(e.target.id==='cx-troca')desliga()});
 /* Modo consulta (Leandro): só vê hectares, fungicidas e o que tem a receber. */
 const dono=()=>PAPEL!=='consulta';
 function aplicaPapel(){const bs=[...document.querySelectorAll('nav button')];bs.forEach(b=>b.hidden=!dono()&&b.hasAttribute('data-dono'));
