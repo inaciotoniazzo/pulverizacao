@@ -172,6 +172,7 @@ nav button{transition:color .2s}
 .big.cu{transition:color .3s}
 .more{width:100%;min-height:48px;border-radius:12px;border:1px dashed var(--line);background:transparent;margin-top:4px}
 </style>
+<section id="v-rap" class="view" hidden></section>
 <section id="v-hist" class="view" hidden></section>
 <section id="v-fung" class="view" hidden></section>
 <style>
@@ -194,7 +195,7 @@ nav button{transition:color .2s}
 
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(var(--nb,5),minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
-nav button{border:0;background:transparent;min-height:64px;font-size:11px;padding:0 2px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button{border:0;background:transparent;min-height:64px;font-size:10.5px;padding:0 2px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav button svg{width:22px;height:22px}
 nav button[hidden]{display:none}
 nav button[aria-current=page]{color:var(--g)}
@@ -208,6 +209,7 @@ nav button[aria-current=page]{color:var(--g)}
 <nav>
 <button type="button" data-v="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
 <button type="button" data-v="lancar" data-dono><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Lançar</button>
+<button type="button" data-v="rap" data-dono><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>Rápido</button>
 <button type="button" data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Histórico</button>
 <button type="button" data-v="fung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg>Fungicidas</button>
 <button type="button" data-v="cad" data-dono><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-6h6v6M4 12h16"/></svg>Cadastros</button>
@@ -371,7 +373,7 @@ function render(){if(!D)return;cardN=0;const {rec,fung}=D;
   const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,ha(v)]);
   h+=card('ha','Hectares · '+P,ha(c.haT),'Inácio '+ha(c.haI)+' · Leandro '+ha(c.haL),
     '<p class="note">Por fazenda</p>'+lines(top(c.faz))+'<p class="note">Por aplicação</p>'+lines(top(c.tipo)));
-  $('#v-inicio').innerHTML=h;renderHist();renderFung();if(dono()){renderCad();if(!F)lancarHome()}}
+  $('#v-inicio').innerHTML=h;renderHist();renderFung();if(dono()){renderCad();if(!F)lancarHome();if(!RP||!RP.itens)renderRap()}}
 $('#v-inicio').addEventListener('click',e=>{if(onFilter(e))return;const b=e.target.closest('.card>button');if(!b)return;const id=b.parentNode.dataset.c;open[id]=!open[id];justId=open[id]?id:null;render();justId=null});
 $('#v-inicio').addEventListener('change',onFilterSel);
 
@@ -474,8 +476,8 @@ async function save(){readForm();const k=F.k,v=F.v;if(check(k,v))return;if(F.ed)
  }catch(e){if(e.rede){addFila(k,v,id);toast('Sem sinal: guardei o lançamento no celular. Ele vai para a planilha quando o sinal voltar.',false);F=null;lancarHome()}
   else toast('Não salvou: '+(e&&e.message||'erro')+'. Nada foi perdido do formulário.',false);
   const s=$('#save');if(s){s.disabled=false;s.textContent='Salvar'}}}
-async function undo(){if(!lastUndo)return;const id=lastUndo;lastUndo=null;$('#toast').hidden=true;
- try{await op({op:'desfazer',id});toast('Lançamento desfeito.',false);await load()}catch(e){toast('Não consegui desfazer: '+(e&&e.message||'erro'),false)}}
+async function undo(){if(!lastUndo)return;const ids=[].concat(lastUndo);lastUndo=null;$('#toast').hidden=true;
+ try{await api({ops:ids.map(id=>({op:'desfazer',id}))});toast('Lançamento desfeito.',false);await load()}catch(e){toast('Não consegui desfazer: '+(e&&e.message||'erro'),false)}}
 function toast(t,u){const el=$('#toast');el.innerHTML='';const s=document.createElement('span');s.textContent=t;el.appendChild(s);
  if(u&&lastUndo){const b=document.createElement('button');b.type='button';b.textContent='Desfazer';b.onclick=undo;el.appendChild(b)}
  el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,9000)}
@@ -595,6 +597,66 @@ $('#v-cad').addEventListener('submit',async e=>{e.preventDefault();if(e.target.i
  if(e.target.id==='tpf'){const n=$('#tp-n').value.trim();if(!n)return;if(D.tipos.some(t=>nrm(t)===nrm(n)))return toast('Esse tipo já existe.',false);
   try{await op({op:'tipo',nome:n});toast('Tipo adicionado.',false);await load()}catch(x){toast('Não salvou: '+(x&&x.message||'erro'),false)}}});
 
+/* ---------- Rápido: lançar aplicações escrevendo uma frase (sem IA paga) ---------- */
+let RP=null;
+const toks=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/(\d)[,.](\d)/g,'$1§$2').split(/[^a-z0-9§*]+/).filter(Boolean).map(x=>x.replace('§','.'));
+function achaTal(seg,txt){const tk=toks(seg);let best=null;
+ for(const t of D.tal)for(const nome of [t.nome,...t.al]){if(/\*/.test(nome))continue;const c=nrm(nome);if(!c)continue;
+  for(let i=0;i<tk.length;i++)for(let j=i+1;j<=Math.min(tk.length,i+4);j++)if(nrm(tk.slice(i,j).join(''))===c){const sc=c.length*10+(txt&&nrm(txt).includes(nrm(t.faz))?5:0)+D.S.ap.filter(a=>talMatch(t,a.tal,a.faz)).length/1000;if(!best||sc>best.sc)best={t,sc}}}
+ return best&&best.t}
+function tipoDe(s){const z=toks(s).join(' ');let m=z.match(/fungicida (\d)|\bf(\d)\b/);let t=m?'fungicida '+(m[1]||m[2]):/\bcata\b/.test(z)?'cata (não cobrar)':/desseca/.test(z)?'dessecação':/\bpos\b/.test(z)?'pós':/\bpre\b/.test(z)?'Pre':'';
+ if(!t)return '';const k=D.tipos.find(x=>nrm(x)===nrm(t));return k||t}
+function dataDe(s){const z=toks(s).join(' '),h=new Date();h.setHours(0,0,0,0);const d=n=>{const x=new Date(h);x.setDate(x.getDate()-n);return iso(x)};
+ if(/anteontem/.test(z))return d(2);if(/\bontem\b/.test(z))return d(1);
+ let m=String(s).match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);if(m){const y=m[3]?(m[3].length===2?2000+ +m[3]:+m[3]):h.getFullYear();return iso(new Date(y,m[2]-1,+m[1]))}
+ m=z.match(/\bdia (\d{1,2})\b/);if(m){let x=new Date(h.getFullYear(),h.getMonth(),+m[1]);if(x>h)x=new Date(h.getFullYear(),h.getMonth()-1,+m[1]);return iso(x)}
+ return today()}
+function proxTipo(t){const f=D.fung.find(x=>x.tal===t.nome&&nrm(x.faz)===nrm(t.faz));if(f&&f.prox&&/^F\d/.test(f.prox)){const k=D.tipos.find(x=>nrm(x)===nrm('fungicida '+f.prox.slice(1)));return k||'fungicida '+f.prox.slice(1)}
+ const u=[...D.S.ap].filter(a=>talMatch(t,a.tal,a.faz)).sort((a,b)=>(b.d||0)-(a.d||0))[0];return u?(D.tipos.find(x=>nrm(x)===nrm(u.tipo))||u.tipo):''}
+function entende(txt){let s=String(txt).replace(/(\d{1,2})\/(\d{1,2})(\/\d{2,4})?/g,' ').replace(/\bdia\s+\d{1,2}\b/gi,' ');
+ const re=/(\d+(?:[.,]\d+)?)\s*(?:hectares?|hect|hec|ha)(?![a-zà-ú])/gi,ms=[];let m;while((m=re.exec(s)))ms.push({ha:parseFloat(m[1].replace(',','.')),a:m.index,b:m.index+m[0].length});
+ const seg=(i,dep)=>dep?s.slice(ms[i].b,i+1<ms.length?ms[i+1].a:s.length):s.slice(i?ms[i-1].b:0,ms[i].a);
+ const tenta=dep=>ms.map((x,i)=>({ha:x.ha,seg:seg(i,dep),t:achaTal(seg(i,dep),txt)}));
+ const A=tenta(true),B=tenta(false),ok=L=>L.filter(x=>x.t).length,L=ok(B)>ok(A)?B:A;
+ const z=toks(txt).join(' '),quem=/\bleandro\b/.test(z)?'Leandro':/\b(inacio|eu|fiz|apliquei)\b/.test(z)?'Inácio':'Leandro',tg=tipoDe(txt);
+ return {txt,data:dataDe(txt),quem,itens:L.map(x=>({ha:String(x.ha),row:x.t?x.t.row:0,tipo:tg||(x.t?proxTipo(x.t):'')||D.tipos[0],seg:x.seg.trim().replace(/^[,.;\s]+|[,.;\s]+$/g,'')}))}}
+function renderRap(){if(!D||!dono())return;const el=$('#v-rap');
+ if(!RP||!RP.itens){el.innerHTML=`<form id="rpf" class="lf" style="--c:#0f766e,#14a090"><div class="fh"><span class="ill sm"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M32 8l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" fill="rgba(255,255,255,.25)"/><path d="M50 40l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg></span><h2>Lançar rápido</h2></div><div class="fb2">
+  <div class="f"><label for="rp-t">Escreva (ou fale pelo microfone do teclado) o que foi aplicado</label><textarea id="rp-t" rows="4" style="width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;padding:12px;font:17px/1.4 Inter,sans-serif;background:var(--bg);color:var(--ink)" placeholder="Ex.: Leandro fez 2 ha pivô 2, 5 ha no 131 e 238 ha no Vander, fungicida 2, ontem">${esc(RP&&RP.txt||'')}</textarea></div>
+  <p class="note" style="margin:-4px 0 14px">Pode escrever: hectares e talhão, quem aplicou (Leandro ou eu), o tipo (fungicida 1, 2, 3, pós, pré…) e a data (hoje, ontem, dia 5, 05/12). O que faltar, você escolhe na próxima tela. Nada é gravado antes de você conferir.</p>
+  <div class="btns"><button class="pri" type="submit">Entender</button></div></div></form>`;return}
+ const opts=[...D.tal].sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{numeric:true}));
+ const tipos=[...D.tipos];RP.itens.forEach(i=>{if(i.tipo&&!tipos.some(x=>nrm(x)===nrm(i.tipo)))tipos.push(i.tipo)});
+ let tot=0,rec=0,bad=0;const its=RP.itens.map((it,i)=>{const t=D.tal.find(x=>x.row===it.row),h=parseFloat(it.ha)||0;if(!t||!(h>0)||h>400)bad++;tot+=h;if(!cata(it.tipo))rec+=h*D.S.price;
+  const av=!t?'Não reconheci o talhão'+(it.seg?' em “'+esc(it.seg)+'”':'')+': escolha na lista.':!(h>0)?'Informe os hectares.':h>400?'Mais de 400 ha: confira o número.':t.area&&h>t.area*1.05?'Atenção: maior que a área do talhão ('+esc(ha(t.area))+').':'';
+  return `<div class="it" style="padding:12px 14px;${!t?'border-color:var(--bad)':''}"><div style="display:flex;gap:8px;align-items:center"><b style="flex:none;color:var(--mut)">${i+1}.</b>
+   <label class="sr" for="rt${i}">Talhão</label><select id="rt${i}" data-i="${i}" data-k="row" style="flex:1"><option value="0">— escolha o talhão —</option>${opts.map(o=>`<option value="${o.row}"${o.row===it.row?' selected':''}>${esc(o.nome)} · ${esc(o.faz)}</option>`).join('')}</select>
+   <button type="button" class="del" data-rx="${i}" aria-label="Tirar esta linha" style="min-height:44px;padding:0 8px">✕</button></div>
+   <div style="display:flex;gap:8px;margin-top:8px"><label class="sr" for="rh${i}">Hectares</label><input id="rh${i}" data-i="${i}" data-k="ha" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(it.ha)}" style="flex:0 0 110px;font-weight:700"><span style="align-self:center;color:var(--mut)">ha</span>
+   <label class="sr" for="rp${i}">Aplicação</label><select id="rp${i}" data-i="${i}" data-k="tipo" style="flex:1">${tipos.map(o=>`<option${nrm(o)===nrm(it.tipo)?' selected':''}>${esc(o)}</option>`).join('')}</select></div>
+   ${av?`<p class="note" style="color:${!t||!(h>0)||h>400?'var(--bad)':'#b35f00'};margin:6px 0 0">${av}</p>`:''}</div>`}).join('');
+ el.innerHTML=`<form id="rpc" class="lf" style="--c:#0f766e,#14a090"><div class="fh"><h2>Confira antes de salvar</h2></div><div class="fb2">
+  ${RP.itens.length?'':'<p class="msg">Não achei nenhum “número + ha” no texto. Volte e escreva, por exemplo: 20 ha pivô 3.</p>'}
+  <div class="f"><label for="rp-d">Data</label><input id="rp-d" type="date" value="${esc(RP.data)}"></div>
+  <div class="f"><span class="fl">Quem aplicou</span>${chips('rquem',QUEM,RP.quem)}</div>
+  ${its}<button type="button" class="more" id="rp-add" style="margin-bottom:12px">+ Adicionar outra linha</button>
+  <div class="prev" style="display:block">${RP.itens.length} ${RP.itens.length===1?'aplicação':'aplicações'} · <b>${esc(ha(tot))}</b> · ${esc(brl(rec))} a receber do AT</div>
+  <div class="btns"><button type="button" class="sec" id="rp-v">Voltar</button><button class="pri" type="submit" id="rp-s"${bad||!RP.itens.length?' disabled':''}>Salvar ${RP.itens.length>1?RP.itens.length+' aplicações':'aplicação'}</button></div></div></form>`}
+function rpLe(){const d=$('#rp-d');if(d)RP.data=d.value;document.querySelectorAll('#v-rap [data-k]').forEach(e=>{const it=RP.itens[+e.dataset.i];if(it)it[e.dataset.k]=e.dataset.k==='row'?+e.value:e.value})}
+async function rpSalva(){rpLe();const b=$('#rp-s');b.disabled=true;b.textContent='Salvando…';
+ const vs=RP.itens.map(it=>{const t=D.tal.find(x=>x.row===it.row);return {k:'ap',id:novoId('ap'),v:{data:RP.data,faz:t.faz,tal:t.nome,ha:it.ha,quem:RP.quem,tipo:it.tipo}}});
+ const tot=vs.reduce((s,x)=>s+parseFloat(x.v.ha),0);
+ try{await api({ops:vs.map(x=>({op:'novo',k:'ap',id:x.id,v:x.v}))});lastUndo=vs.map(x=>x.id);RP=null;
+  celebrate(['+ '+ha(tot),vs.length+(vs.length===1?' aplicação salva':' aplicações salvas')]);toast('Salvo na planilha.',true);await load()}
+ catch(e){if(e.rede){vs.forEach(x=>addFila('ap',x.v,x.id));RP=null;toast('Sem sinal: guardei no celular. Vai para a planilha quando o sinal voltar.',false);renderRap()}
+  else{toast('Não salvou: '+(e&&e.message||'erro')+'. Toque em Salvar de novo (não duplica).',false);b.disabled=false;b.textContent='Salvar'}}}
+$('#v-rap').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='rpf'){const t=$('#rp-t').value.trim();if(!t)return;RP=entende(t);renderRap();window.scrollTo(0,0)}else if(e.target.id==='rpc')rpSalva()});
+$('#v-rap').addEventListener('change',e=>{if(e.target.dataset.k||e.target.id==='rp-d'){rpLe();renderRap()}});
+$('#v-rap').addEventListener('click',e=>{if(!RP)return;if(e.target.id==='rp-v'){rpLe();RP={txt:RP.txt};return renderRap()}
+ if(e.target.id==='rp-add'){rpLe();RP.itens.push({ha:'',row:0,tipo:RP.itens.length?RP.itens[RP.itens.length-1].tipo:D.tipos[0],seg:''});return renderRap()}
+ const x=e.target.closest('[data-rx]');if(x){rpLe();RP.itens.splice(+x.dataset.rx,1);return renderRap()}
+ const c=e.target.closest('.chips[data-n=rquem] button');if(c){rpLe();RP.quem=c.dataset.o;renderRap()}});
+
 /* ---------- movimento ---------- */
 const calmo=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function countUp(root){if(calmo())return;root.querySelectorAll('.big.cu').forEach(el=>{const t=el.textContent,m=t.match(/^(−?)(R\$ )?([\d.]+,\d{2})( ha)?$/);if(!m)return;
@@ -612,7 +674,7 @@ $('#ref').addEventListener('click',load);
 (()=>{const h=new URLSearchParams(location.hash.slice(1));if(h.get('u')&&h.get('k')){CX={url:h.get('u').trim(),k:h.get('k').trim()};LS.set('conexaoDrone',JSON.stringify(CX));LS.set('dadosDrone',null)}
   if(location.hash)history.replaceState(null,'',location.pathname+location.search)})();
 lancarHome();load();
-const livreP=()=>!F&&!edit&&!novaS&&document.visibilityState==='visible'&&!$('#ref').disabled;
+const livreP=()=>!F&&!edit&&!novaS&&!(RP&&RP.itens)&&document.visibilityState==='visible'&&!$('#ref').disabled;
 document.addEventListener('visibilitychange',()=>{if(D&&livreP())load()});
 setInterval(()=>{if(D&&livreP())load()},120000);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

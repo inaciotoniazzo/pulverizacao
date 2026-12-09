@@ -1,5 +1,5 @@
 // Deixa o app abrir sem internet. Os dados da planilha nunca passam por aqui.
-const CACHE = 'drone-safra-v2';
+const CACHE = 'drone-safra-v3';
 const APP = ['./', './index.html', './manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'icon.svg'];
 
 self.addEventListener('install', e => {
