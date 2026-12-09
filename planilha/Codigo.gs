@@ -143,6 +143,40 @@ function consulta(r, metas) {
   });
 }
 
+/* ---------------- ordem por data ----------------
+   Cada bloco (aplicações, custos fixos, custos variáveis, RECEBIDOS, COMISSOES) fica em ordem de data.
+   Só os valores mudam de linha; a fórmula da coluna F fica onde está. Mesma data: mantém a ordem em que foi lançado. */
+function chaveData(v) {
+  if (v instanceof Date) return v.getTime() / 864e5 + 25569;
+  if (typeof v === 'number') return v;
+  const m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return m ? serial(m[3] + '-' + m[2] + '-' + m[1]) : 1e9;
+}
+function ordenaBloco(sh, de, ate, partes) {
+  const n = Math.max(0, Math.min(ate, sh.getLastRow()) - de + 1);
+  if (n < 2) return;
+  const dados = partes.map(([c, w]) => sh.getRange(de, c, n, w).getValues());
+  let linhas = dados[0].map((_, i) => ({ i, v: partes.map((_, k) => dados[k][i]) }));
+  const cheia = l => l.v[0].some(x => x !== '' && x !== null);
+  const usadas = linhas.filter(cheia), ord = usadas.slice().sort((a, b) => chaveData(a.v[0][0]) - chaveData(b.v[0][0]) || a.i - b.i);
+  const final = ord.concat(linhas.filter(l => !cheia(l)));
+  if (final.every((l, i) => l.i === i)) return;
+  partes.forEach(([c, w], k) => sh.getRange(de, c, n, w).setValues(final.map(l => l.v[k])));
+}
+function ordena(sh) {
+  ordenaBloco(sh, PRIMEIRA, ULTIMA, [[1, 5], [7, 2]]);
+  ordenaBloco(sh, PRIMEIRA, ULTIMA, [[9, 6]]);
+  ordenaBloco(sh, PRIMEIRA, ULTIMA, [[15, 8]]);
+}
+function ordenaGeral() {
+  [['RECEBIDOS', 500], ['COMISSOES', 1000]].forEach(([n, ate]) => { const sh = ss().getSheetByName(n); if (sh) ordenaBloco(sh, 2, ate, [[1, 4]]); });
+}
+/* Para arrumar tudo de uma vez pela planilha: escolha "ordenarTudo" no topo e clique em Executar. */
+function ordenarTudo() {
+  safras().forEach(m => { const sh = ss().getSheetByName(m.aba); if (sh && (LAY[m.layout] || LAY.safra).w) ordena(sh); });
+  ordenaGeral();
+}
+
 /* ---------------- gravação ---------------- */
 function fazer(op, quem) {
   switch (op.op) {
@@ -215,6 +249,9 @@ function novo(op, quem) {
     grava(sh, r, 9, [d, val, com ? 'Comissão leandro' : 'salário leandro', 'IT', 'Sim', id]);
     g = { safra: S.nome, tab: 'Pagamento Leandro', linha: r, desc: `Data ${dd} · ${v.ltipo} · Valor ${brl(val)}` };
   } else throw new Error('Tipo de lançamento desconhecido.');
+  ordena(sh); ordenaGeral();
+  const fim = achaCodigo(id).filter(x => x.t !== 'com')[0];
+  if (fim) g.linha = fim.row;
   registra(quem, g.safra, g.tab, 'incluiu', g.linha, '', g.desc, id);
   return { id: id, linha: g.linha };
 }
@@ -225,6 +262,7 @@ function desfazer(op, quem) {
   if (!onde.length) return { nada: true };
   const antes = textoDe(onde[0]);
   onde.forEach(o => FAIXA[o.t].forEach(([c, n]) => limpa(o.sh, o.row, c, n)));
+  onde.forEach(o => { if (o.m) ordena(o.sh); }); ordenaGeral();
   registra(quem, onde[0].m ? onde[0].m.nome : 'Geral', 'Desfazer', 'desfez', onde[0].row, antes, '', op.id);
   return { ok: true };
 }
@@ -235,6 +273,10 @@ function textoDe(o) {
 
 /* Confere que a linha ainda é a mesma que o app mostrou (código ou data). */
 function linhaDe(ref) {
+  if (ref.code) {
+    const a = achaCodigo(String(ref.code)).find(x => x.t === ref.t && (ref.t === 'rec' || x.m.aba === ref.aba));
+    if (a) ref = Object.assign({}, ref, { row: a.row });
+  }
   if (ref.t === 'rec') {
     const sh = aba('RECEBIDOS');
     return { sh, t: 'rec', row: ref.row, safra: 'Geral', code: String(sh.getRange(ref.row, 4).getValue() || ''), data: sh.getRange(ref.row, 1).getDisplayValue() };
@@ -276,6 +318,7 @@ function editar(op, quem) {
     else { FAIXA[o.t].forEach(([c, n]) => limpa(sh, r, c, n)); grava(sh, livre(sh, fixo ? 9 : 15, PRIMEIRA, ULTIMA), fixo ? 9 : 15, linha); }
     depois = `Data ${dd} · Valor ${brl(val)} · ${v.mot} · ${v.cat}${v.q ? ' · ' + v.q : ''} · Responsável ${resp} · Pago ${pago}`;
   }
+  if (o.m) ordena(sh); ordenaGeral();
   registra(quem, o.safra, TAB[o.t], 'alterou', r, antes, depois, code);
   return { ok: true };
 }
@@ -286,6 +329,7 @@ function apagar(op, quem) {
   const antes = textoDe(o);
   FAIXA[o.t].forEach(([c, n]) => limpa(o.sh, o.row, c, n));
   if (o.code) achaCodigo(o.code).filter(x => x.t === 'com').forEach(c => limpa(c.sh, c.row, 1, 4));
+  if (o.m) ordena(o.sh); ordenaGeral();
   registra(quem, o.safra, TAB[o.t], 'apagou', o.row, antes, '', o.code);
   return { ok: true };
 }
