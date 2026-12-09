@@ -190,7 +190,7 @@ nav button{transition:color .2s}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .pri{flex:none;padding:0 18px}
 </style>
 <section id="v-cad" class="view" hidden></section>
-<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 10/12 · 1</p>
+<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 10/12 · 2</p>
 </main>
 
 <style>
@@ -354,8 +354,8 @@ function render(){if(!D)return;cardN=0;const {rec,fung}=D;
   const c=calc(sel(),inPer), P=perLabel(), A=atSaldo();
   const cnt=k=>fung.filter(f=>f.st===k).length;
   let h=filterBar();
-  if(dono()){h+=card('lucro','Meu lucro · '+P,brl(c.lucro),ha(c.haT)+' aplicados'+(c.n?' em '+c.n+' lançamentos':''),
-    lines([['Aplicações cobradas ('+ha(c.haC)+')',brl(c.rec)],['Gastos pagos pelo AT','− '+brl(c.AT)],['Gastos pagos por mim (IT)','− '+brl(c.ITx)],...(c.RTd?[['Gastos do pai que vou devolver','− '+brl(c.RTd)]]:[]),['Comissão do Leandro ('+ha(c.haL)+')','− '+brl(c.comGer)],['Lucro',brl(c.lucro),1]])+
+  if(dono()){h+=card('lucro','Lucro · '+P,brl(c.lucro),ha(c.haT)+' aplicados'+(c.n?' em '+c.n+' lançamentos':''),
+    lines([['Aplicações cobradas ('+ha(c.haC)+')',brl(c.rec)],['Gastos pagos pelo AT','− '+brl(c.AT)],['Gastos pagos por mim (IT)','− '+brl(c.ITx)],...(c.RTd?[['Gastos do pai que vou pagar','− '+brl(c.RTd)]]:[]),['Comissão do Leandro ('+ha(c.haL)+')','− '+brl(c.comGer)],['Lucro',brl(c.lucro),1]])+
     (c.equip?lines([['Lucro sem contar drones e carregador',brl(c.lucro+c.equip)]]):'')+
     `<p class="note">Gastos do pai já acertados (RT com Pago = Sim) não entram${c.RT?': '+esc(brl(c.RT))+' no período':''}. Cata não é cobrada do AT. A comissão conta pelo hectare aplicado, já paga ou não.</p>`,1);
   h+=card('avo','Falta o AT me pagar',brl(A.falta),'Saldo geral de todas as safras (não muda com os filtros)',
@@ -369,9 +369,9 @@ function render(){if(!D)return;cardN=0;const {rec,fung}=D;
     lines([['Total que ele ganhou',brl(g)],['Total já pago','− '+brl(pg)],[fr>=0?'Falta pagar':'Pago a mais',brl(Math.abs(fr)),1]])+
     '<p class="note">Conta todos os hectares aplicados (cata também), menos os da fazenda 3 Irmãos. Pagamento = gasto com tipo Ajudante. Últimos pagamentos:</p>'+lines(ult.slice(0,8).map(c=>[fd(c.d)+(c.mot?' · '+c.mot:''),brl(c.v)])))}
   if(dono()){const pv=D.seasons.flatMap(S=>[...S.fx,...S.vr].filter(c=>c.resp==='RT'&&!/^sim/i.test(c.pago)).map(c=>({...c,sn:S.nome}))).sort((a,b)=>(a.d||0)-(b.d||0)),tp=pv.reduce((t,c)=>t+c.v,0);
-   if(pv.length)h+=card('pai','Falta devolver ao meu pai',brl(tp),pv.length+(pv.length===1?' gasto que ele pagou':' gastos que ele pagou'),
+   if(pv.length)h+=card('pai','Falta pagar ao meu pai',brl(tp),pv.length+(pv.length===1?' gasto que ele pagou':' gastos que ele pagou'),
     lines(pv.map(c=>[fd(c.d)+' · '+(c.mot||c.cat||'gasto')+' · '+c.sn,brl(c.v)]))+lines([['Total',brl(tp),1]])+
-    '<p class="note">São os gastos com Responsável = RT e Pago = Não. Quando devolver, abra o gasto no Histórico e marque “Já devolvi ao pai? Sim”.</p>')}
+    '<p class="note">São os gastos com Responsável = RT e Pago = Não. Quando pagar, abra o gasto no Histórico e marque “Já paguei ao pai? Sim”.</p>')}
   const pend=D.comPend+D.salPend;
   h+=card('leandro',dono()?'Falta pagar ao Leandro':'Quanto você tem a receber',brl(pend),D.salPend?'Inclui '+(D.salPend/D.salario)+' salário(s) atrasado(s)':'Próximo salário: '+brl(D.salario)+' em '+fd(prox1()),
     lines([['Comissão total ('+ha(D.seasons.reduce((s,x)=>s+x.haL,0))+')',brl(D.comT)],['Comissão já paga','− '+brl(D.comPago)],['Comissão a pagar',brl(D.comPend),1]])+
@@ -449,7 +449,7 @@ function drawForm(){const k=F.k,v=F.v,fm=FORMS[k];let b='';
   b+=`<div class="f"><label for="i-mot">Descrição</label><input id="i-mot" value="${esc(v.mot||'')}" placeholder="Ex.: diesel, gasolina gerador, Roma, mangueira"></div>`;
   if(v.cat==='Combustível'||v.cat==='Óleo')b+=`<div class="f"><label for="i-q">Quantidade (opcional)</label><input id="i-q" value="${esc(v.q||'')}" placeholder="Ex.: 40L"></div>`;
   b+=`<div class="f"><span class="fl">Quem pagou</span>${chips('resp',Object.keys(RESP),v.resp)}</div>`;
-  if((F.ed&&v.resp==='AT')||v.resp==='Pai (RT)')b+=`<div class="f"><span class="fl">${v.resp==='AT'?'Já devolvi ao AT?':'Já devolvi ao pai?'}</span>${chips('pago',['Não','Sim'],v.pago||'Não')}</div>`;
+  if((F.ed&&v.resp==='AT')||v.resp==='Pai (RT)')b+=`<div class="f"><span class="fl">${v.resp==='AT'?'Já paguei ao AT?':'Já paguei ao pai?'}</span>${chips('pago',['Não','Sim'],v.pago||'Não')}</div>`;
  }else if(k==='rec'){
   b+=`<div class="f"><label for="i-val">Valor recebido (R$)</label><input id="i-val" class="bigin n" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(v.val||'')}" placeholder="0,00"></div>`;
   b+=`<div class="f"><label for="i-mot">Observação (opcional)</label><input id="i-mot" value="${esc(v.mot||'')}"></div>`;
@@ -469,7 +469,7 @@ function check(k,v){if(!v.data)return 'Escolha a data.';
  return '';}
 function preview(){readForm();const k=F.k,v=F.v,p=$('#prev'),err=check(k,v);let t='',big='';const S=D?D.S:{price:80,com:3};
  if(k==='ap'&&parseFloat(v.ha)>0){if(cata(v.tipo))t='Cata: não será cobrada do AT.';else{big=brl(parseFloat(v.ha)*S.price);t='a receber do AT'+(v.quem==='Leandro'?' · comissão do Leandro: '+brl(parseFloat(v.ha)*S.com):'')}}
- if(k==='gasto')t=({'Eu (IT)':'Sai do seu bolso.',AT:'Pago pelo AT: você devolve no fim da safra.','Pai (RT)':'Pago pelo seu pai: presente, não entra no lucro.'})[v.resp]||'';
+ if(k==='gasto')t=({'Eu (IT)':'Sai do seu bolso.',AT:'Pago pelo AT: você paga no fim da safra.','Pai (RT)':'Pago pelo seu pai: você paga a ele (marque “Já paguei ao pai” quando pagar).'})[v.resp]||'';
  if(k==='rec'&&parseFloat(v.val)>0&&D&&!F.ed){big=brl(atSaldo().falta-parseFloat(v.val));t='é o que o AT ainda vai ficar devendo'}
  if(k==='lea'&&!F.ed)t=v.ltipo==='Comissão'?'Abate da comissão a pagar ('+brl(D?D.comPend:0)+').':'Salário do Leandro, entra como gasto seu.';
  const soft=['Escolha a data.','Escolha o talhão.','Informe os hectares.','Informe o valor.'],msg=err&&!soft.includes(err)?err:'';
@@ -540,7 +540,7 @@ $('#v-lancar').addEventListener('submit',e=>{e.preventDefault();save()});
 function renderHist(){if(!D)return;let all=[];
  for(const S of sel()){const nm=S.nome,ed=S.w;
   S.ap.filter(inPer).forEach(a=>all.push({k:'ap',id:S.aba+'|ap|'+a.row,ed:ed&&dono(),d:a.d,a:a.tal+' · '+a.faz,b:nm+' · '+a.quem+(a.tipo?' · '+a.tipo:''),v:ha(a.ha),x:dono()?[['Valor',cata(a.tipo)?'não cobrado':brl(a.ha*S.price)],['Linha da planilha',String(a.row)]]:[['Fazenda',a.faz||'—'],['Aplicação',a.tipo||'—']]}));
-  if(dono())[...S.fx,...S.vr].filter(inPer).forEach(c=>all.push({k:'gasto',id:S.aba+'|'+c.t+'|'+c.row,ed,d:c.d,a:c.mot||c.cat||'Gasto',b:nm+' · '+({IT:'pago por mim',AT:'pago pelo AT',RT:'pago pelo pai'}[c.resp]||c.resp)+(c.cat?' · '+c.cat:''),v:brl(c.v),x:[['Quantidade',c.q||'—'],[c.resp==='RT'?'Devolvido ao pai?':'Devolvido ao AT?',c.resp==='AT'||c.resp==='RT'?(c.pago||'Não'):'—'],['Linha da planilha',String(c.row)]]}))}
+  if(dono())[...S.fx,...S.vr].filter(inPer).forEach(c=>all.push({k:'gasto',id:S.aba+'|'+c.t+'|'+c.row,ed,d:c.d,a:c.mot||c.cat||'Gasto',b:nm+' · '+({IT:'pago por mim',AT:'pago pelo AT',RT:'pago pelo pai'}[c.resp]||c.resp)+(c.cat?' · '+c.cat:''),v:brl(c.v),x:[['Quantidade',c.q||'—'],[c.resp==='RT'?'Pago ao pai?':'Pago ao AT?',c.resp==='AT'||c.resp==='RT'?(c.pago||'Não'):'—'],['Linha da planilha',String(c.row)]]}))}
  if(dono())D.rec.filter(inPer).forEach(r=>all.push({k:'rec',id:'|rec|'+r.row,ed:true,d:r.d,a:'Recebi do AT',b:r.obs||'',v:brl(r.v),x:[['Linha da aba RECEBIDOS',String(r.row)]]}));
  all.sort((p,q2)=>(q2.d||0)-(p.d||0));const tot=all.length;if(histF!=='tudo')all=all.filter(x=>x.k===histF);
  const f=(dono()?[['tudo','Tudo'],['ap','Aplicações'],['gasto','Gastos'],['rec','Recebimentos']]:[]).map(([k,t])=>`<button type="button" data-h="${k}" aria-pressed="${k===histF}">${t}</button>`).join('');
