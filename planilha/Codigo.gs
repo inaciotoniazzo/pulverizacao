@@ -238,7 +238,7 @@ function novo(op, quem) {
     if (!fc.getFormula()) fc.setFormula('=IF(D' + r + '="","",D' + r + '*$D$2)');
     g = { safra: S.nome, tab: 'Aplicações', linha: r, desc: descAp(v, dd) };
   } else if (k === 'gasto') {
-    const resp = RESP[v.resp] || 'IT', pago = resp === 'AT' ? (v.pago || 'Não') : 'Sim';
+    const resp = RESP[v.resp] || 'IT', pago = resp === 'IT' ? 'Sim' : (v.pago || 'Não');
     if (v.cat === 'Outro') {
       const r = livre(sh, 9, PRIMEIRA, ULTIMA);
       grava(sh, r, 9, [d, val, v.mot, resp, pago, id]);
@@ -323,7 +323,7 @@ function editar(op, quem) {
     achaCodigo(o.code).filter(x => x.t === 'com').forEach(c => grava(c.sh, c.row, 1, [d, val]));
     depois = `Data ${dd} · Valor ${brl(val)}`;
   } else {
-    const resp = RESP[v.resp] || 'IT', pago = resp === 'AT' ? (v.pago || 'Não') : 'Sim', fixo = v.cat === 'Outro';
+    const resp = RESP[v.resp] || 'IT', pago = resp === 'IT' ? 'Sim' : (v.pago || 'Não'), fixo = v.cat === 'Outro';
     const linha = fixo ? [d, val, v.mot, resp, pago, code] : [d, val, v.mot, v.cat, v.q || '', resp, pago, code];
     if (fixo === (o.t === 'fx')) grava(sh, r, fixo ? 9 : 15, linha);
     else { FAIXA[o.t].forEach(([c, n]) => limpa(sh, r, c, n)); grava(sh, livre(sh, fixo ? 9 : 15, PRIMEIRA, ULTIMA), fixo ? 9 : 15, linha); }
