@@ -1,37 +1,43 @@
-# Pulverização com drone · Safra 26/27 e Safrinha 2026
+# Drone · Safra
 
-App de celular (instalável, funciona sem internet) para lançar aplicações, custos fixos, custos variáveis,
-talhões e pagamentos ao Leandro, com painel, saldo final e janelas de fungicida. Sincroniza com uma Planilha Google.
+App de celular (PWA) para controlar a pulverização com drone: lucro, quanto falta o AT pagar, quanto falta pagar ao Leandro, aplicações, gastos, fungicidas e talhões.
 
-App: https://inaciotoniazzo.github.io/pulverizacao/
+- **Endereço do app:** https://inaciotoniazzo.github.io/pulverizacao/
+- **Onde ficam os dados:** na planilha do Google "DRONE - Safra 26/27". O app só lê e escreve nela.
 
-## Arquivos
+## Como funciona
 
-- `index.html`: o app
-- `sw.js` e `manifest.json`: instalação e uso sem internet
-- `planilha/Codigo.gs`: código da planilha (Extensões → Apps Script → Código.gs), implantado como App da Web
-- `planilha/appsscript.json`: manifesto do Apps Script (permissões de planilha, Drive e agendamento)
+- O app conversa com a planilha pelo código `planilha/Codigo.gs`. Esse código fica instalado na planilha, em Extensões → Apps Script, e é publicado como "App da Web".
+- **App → planilha:** cada lançamento vai direto para a planilha. Sem sinal, fica guardado no celular e é enviado sozinho quando a internet volta. Lançamentos repetidos são ignorados.
+- **Planilha → app:** o app lê a planilha toda vez que é aberto, quando você volta para ele, a cada 2 minutos e quando você toca em Atualizar.
+- **Registro:** tudo o que o app muda fica anotado na aba REGISTRO (quem, quando, antes e depois).
+- **Backup:** uma cópia da planilha é feita toda noite na pasta "Backups DRONE" do Drive, e as cópias ficam guardadas por 60 dias.
 
-## Como as peças se ligam
+## Acessos
 
-- **Planilha oficial:** Google Planilhas "DRONE - Safra 26/27"
-  (id `1e-DMBcbxwdnxJ5amiACSdIAuE_xIZeaUUg4szLkymdM`). O Excel original não é usado pelo sistema.
-- **Abas usadas:** SAFRA 26-27 e SAFRINHA 2026 (lançamentos a partir da linha 27), LISTAS (talhões),
-  FUNGICIDAS (janelas), RESUMO GERAL (recebimentos do avô e saldo final), REGISTRO e ACESSO.
-- **Colunas escondidas de controle** (o app usa para saber qual linha é qual): SAFRA 26-27 H, N, V e Q14:Q23;
-  SAFRINHA 2026 G, M, U e P14:P23. Para apagar um lançamento direto na planilha, limpe as células, não exclua a linha.
-- **Sincronização:** o app guarda tudo no celular e envia para o endereço `/exec` do Apps Script quando tem internet.
-  O endereço termina em `?k=CHAVE`.
-- **Acesso (aba oculta ACESSO):** uma linha por pessoa: Nome · Chave · Acesso (`completo` ou `consulta`).
-  `consulta` vê aplicações sem R$, fungicidas e a própria comissão, e não lança nada. Endereço sem chave válida é recusado.
-  Para cortar o acesso de alguém, troque ou apague a chave dessa pessoa. As chaves ficam só na planilha, nunca aqui.
-- **Aba REGISTRO:** cada inclusão, alteração ou exclusão feita pelo app, com data/hora, quem, antes e depois.
-- **Backup:** todo dia às 23h a planilha é copiada para a pasta "Backups DRONE" do Drive (cópias com mais de 60 dias vão para a lixeira).
-  Para religar o agendamento: no Apps Script, escolha a função `instalarBackup` e clique em Executar.
-- **Painel "Geral":** soma das duas safras, cada uma com a sua regra, e saldo final = saldo com o avô − recebido do avô
-  (igual ao RESUMO GERAL).
+São definidos na aba ACESSO da planilha, que fica escondida. Cada linha tem: Nome · Chave · `completo` ou `consulta`.
 
-## Depois de mudar o código da planilha
+- **completo:** vê e lança tudo (Inácio e Pai).
+- **consulta:** só vê o que tem a receber, os hectares, os fungicidas e as aplicações, sem nenhum outro valor. Não lança nada (Leandro).
+- Para cortar o acesso de alguém, troque ou apague a chave dessa pessoa.
+- O link de cada pessoa tem este formato: `https://inaciotoniazzo.github.io/pulverizacao/#u=ENDERECO_EXEC&k=CHAVE`. O endereço e a chave ficam só no celular. **Nunca coloque chaves ou o endereço /exec neste repositório**, porque ele é público.
 
-1. Colar o `planilha/Codigo.gs` novo em Extensões → Apps Script → Código.gs e salvar.
-2. Implantar → Gerenciar implantações → lápis → Versão: **Nova versão** → Implantar. Assim o endereço `/exec` não muda.
+## Estrutura da planilha usada pelo app
+
+- **CONFIG:** cada safra com sua aba e qual é a safra atual (A:D). Também guarda o salário do Leandro e a data em que ele começou (F:G).
+- **Abas de safra:** os dados começam na linha 27.
+  - A–E: aplicação. F: valor (fórmula). G: tipo. H: código.
+  - I–N: custos fixos.
+  - O–V: custos variáveis.
+  - D2: preço por hectare. S2: comissão por hectare.
+- **Outras abas:**
+  - RECEBIDOS: dinheiro recebido do AT.
+  - COMISSOES: comissões pagas ao Leandro.
+  - TALHOES: cadastro dos talhões.
+  - LISTAS (coluna C): tipos de aplicação.
+- A safra "safrinha" é só para consulta.
+
+## Atualizar o código da planilha
+
+1. Abra Extensões → Apps Script na planilha e cole o novo `planilha/Codigo.gs`.
+2. Vá em **Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar**. Assim o endereço /exec continua o mesmo e ninguém precisa de link novo.
