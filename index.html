@@ -190,7 +190,7 @@ nav button{transition:color .2s}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .pri{flex:none;padding:0 18px}
 </style>
 <section id="v-cad" class="view" hidden></section>
-<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.</p>
+<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 09/12 · 2</p>
 </main>
 
 <style>
@@ -685,10 +685,12 @@ $('#ref').addEventListener('click',load);
 (()=>{const h=new URLSearchParams(location.hash.slice(1));if(h.get('u')&&h.get('k')){CX={url:h.get('u').trim(),k:h.get('k').trim()};LS.set('conexaoDrone',JSON.stringify(CX));LS.set('dadosDrone',null)}
   if(location.hash)history.replaceState(null,'',location.pathname+location.search)})();
 lancarHome();load();
+let novaVer=false;if('serviceWorker' in navigator){const ja=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(ja)novaVer=true})}
+setInterval(()=>{if(novaVer&&livreP()&&!fila().length)location.reload()},3000);
 const livreP=()=>!F&&!edit&&!novaS&&!(RP&&RP.itens)&&document.visibilityState==='visible'&&!$('#ref').disabled;
 document.addEventListener('visibilitychange',()=>{if(D&&livreP())load()});
 setInterval(()=>{if(D&&livreP())load()},120000);
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')g.update().catch(()=>{})});setInterval(()=>g.update().catch(()=>{}),300000)}).catch(()=>{}));
 }
 
 </script>

@@ -1,5 +1,5 @@
 // Deixa o app abrir sem internet. Os dados da planilha nunca passam por aqui.
-const CACHE = 'drone-safra-v3';
+const CACHE = 'drone-safra-v4';
 const APP = ['./', './index.html', './manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'icon.svg'];
 
 self.addEventListener('install', e => {
@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || /script\.google(usercontent)?\.com$/.test(url.hostname)) return;
   if (req.mode === 'navigate') {
     // Rede primeiro (para pegar a versão nova); sem sinal, usa a cópia guardada.
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put('./index.html', c)); return r; })
+    e.respondWith(fetch(req.url, { cache: 'no-store' }).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put('./index.html', c)); return r; })
       .catch(() => caches.match('./index.html')));
     return;
   }
