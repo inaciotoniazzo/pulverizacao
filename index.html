@@ -195,7 +195,7 @@ nav button{transition:color .2s}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .pri{flex:none;padding:0 18px}
 </style>
 <section id="v-cad" class="view" hidden></section>
-<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 10/12 · 6</p>
+<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 10/12 · 7</p>
 </main>
 
 <style>
@@ -399,11 +399,11 @@ function talMatch(t,nome,faz){const k=[t.nome,...t.al];if(t.faz&&faz&&nrm(t.faz)
   return k.some(x=>/^\*|\*$/.test(x)?nrm(nome).includes(nrm(x.replace(/\*/g,''))):nrm(x)===nrm(nome))}
 function talDe(nome,faz){return D&&D.tal.find(t=>talMatch(t,nome,faz))}
 let FBASE='ini';try{FBASE=localStorage.getItem('fungBase')||'ini'}catch(e){}
-const FMIN=0.8;
+const FMIN=0.8,FEXC=['vander','casa lazinho'];
 function computeFung(){const hoje=new Date();hoje.setHours(0,0,0,0);const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
  return D.tal.filter(t=>t.plantio).map(t=>{const lv={};
   D.S.ap.forEach(a=>{const m=String(a.tipo).match(/fungicida\s*(\d)/i);if(m&&a.d&&talMatch(t,a.tal,a.faz))(lv[m[1]]=lv[m[1]]||[]).push(a)});
-  const soma=n=>(lv[n]||[]).reduce((s,a)=>s+a.ha,0),feito=n=>!!lv[n]&&(!t.area||soma(n)>=t.area*FMIN||[1,2,3].some(m=>m>n&&lv[m]));
+  const soma=n=>(lv[n]||[]).reduce((s,a)=>s+a.ha,0),feito=n=>!!lv[n]&&(!t.area||FEXC.some(x=>nrm(x)===nrm(t.nome))||soma(n)>=t.area*FMIN||[1,2,3].some(m=>m>n&&lv[m]));
   const top=[3,2,1].find(feito)||0,L=lv[top]||[],ds=L.map(a=>+a.d),haP=soma(top),haA=top<3?soma(top+1):0;
   const ref=ds.length?new Date(FBASE==='fim'?Math.max(...ds):Math.min(...ds)):null,dap=Math.round((hoje-t.plantio)/864e5);
   let st='CONCLUÍDO',de=null,ate=null;
