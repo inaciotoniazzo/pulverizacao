@@ -195,7 +195,7 @@ nav button{transition:color .2s}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .pri{flex:none;padding:0 18px}
 </style>
 <section id="v-cad" class="view" hidden></section>
-<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 10/12 · 7</p>
+<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 17/12 · 1</p>
 </main>
 
 <style>
@@ -281,7 +281,7 @@ async function load(){if(!CX)return pedeConexao();
     const salario=num(cfg['salário do leandro'])||3500, desde=dt(cfg['leandro começou em'])||new Date(2026,9,6);
     const seasons=metas.map((m,i)=>{const s=j.seasons[i]||{rows:[],p:[]},p=s.p||[];return season(m,s.rows||[],num(p[0])||80,num(p[15])||3)});
     let cur=seasons.find(s=>s.atual)||seasons[seasons.length-1];
-    const rec=rc.map((r,i)=>({row:2+i,d:dt(r[0]),v:num(r[1]),obs:r[2]||''})).filter(r=>r.v);
+    const rec=rc.map((r,i)=>({row:2+i,d:dt(r[0]),v:num(r[1]),obs:r[2]||'',code:r[3]||''})).filter(r=>r.v);
     const pagL=cm.map((r,i)=>({row:2+i,d:dt(r[0]),v:num(r[1]),safra:r[2]||'',code:r[3]||''})).filter(r=>r.v);
     const tal=tl.map((r,i)=>({row:2+i,nome:String(r[0]||'').trim(),faz:r[1]||'',area:num(r[2]),plantio:dt(r[3]),al:String(r[4]||'').split(';').map(x=>x.trim()).filter(Boolean)})).filter(t=>t.nome);
     const tipos=ls.map(r=>String(r[0]||'').trim()).filter(Boolean);
@@ -289,7 +289,7 @@ async function load(){if(!CX)return pedeConexao();
     const t0=new Date();const due=Math.max(0,(t0.getFullYear()-desde.getFullYear())*12+t0.getMonth()-desde.getMonth());
     const salPagos=seasons.reduce((s,x)=>s+x.fx.filter(c=>/sal[aá]rio/i.test(c.mot)&&/leandro/i.test(c.mot)).length,0);
     const first=!D;
-    D={seasons,S:cur,rec,pagL,tal,tipos:tipos.length?tipos:TIPOS,comT,comPago,comPend:comT-comPago,salario,desde,salDue:due,salPagos,salPend:Math.max(0,due-salPagos)*salario};
+    D={seasons,S:cur,rec,pagL,tal,tipos:tipos.length?tipos:TIPOS,comT,comPago,comPend:comT-comPago,salario,desde,salDue:due,salPagos,salPend:Math.max(0,due-salPagos)*salario,lg:j.lg||{}};
     if(FL.s&&FL.s!=='all'&&!seasons.some(s=>s.aba===FL.s))FL.s='';
     D.fung=computeFung();
     const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});$('#status').hidden=true;$('#upd').textContent=velho?'Sem sinal · dados de '+new Date(velho).toLocaleDateString('pt-BR').slice(0,5)+' às '+hm(velho):'Atualizado às '+hm(Date.now());
@@ -485,7 +485,7 @@ function celebrate(l){if(calmo())return;const o=document.createElement('div');o.
  o.innerHTML=`<div class="yb"><svg viewBox="0 0 52 52" class="ck"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg><b></b><span></span></div><svg class="fly" viewBox="0 0 64 40"><rect x="24" y="14" width="16" height="9" rx="3" fill="#fff"/><path d="M24 18H10M40 18h14" stroke="#fff" stroke-width="3"/><ellipse cx="10" cy="12" rx="9" ry="2.5" fill="#fff"/><ellipse cx="54" cy="12" rx="9" ry="2.5" fill="#fff"/></svg>`+Array.from({length:18},(_,i)=>`<i style="--x:${(i*53)%100}%;--d:${(i%6)*.08}s;--h:${(i*47)%360}"></i>`).join('');
  o.querySelector('b').textContent=l[0];o.querySelector('span').textContent=l[1]||'';document.body.appendChild(o);o.addEventListener('click',()=>o.remove());setTimeout(()=>o.remove(),2300)}
 /* grava um lançamento novo. O código (id) evita lançar duas vezes. */
-const envio=(k,v,id)=>op({op:'novo',k,id,v:Object.assign({},v,{tal:talFinal(v)})});
+const envio=(k,v,id,quando)=>op({op:'novo',k,id,quando:quando||Date.now(),v:Object.assign({},v,{tal:talFinal(v)})});
 async function save(){readForm();const k=F.k,v=F.v;if(check(k,v))return;if(F.ed)return saveEdit();
  $('#save').disabled=true;$('#save').textContent='Salvando…';const id=novoId(k);
  try{await envio(k,v,id);lastUndo=id;
@@ -507,7 +507,7 @@ function addFila(k,v,id){const a=fila();a.push({k,id,v:JSON.parse(JSON.stringify
 let flushing=false;
 async function flush(){if(flushing||!D||!CX||!dono())return;let a=fila();if(!a.length)return;flushing=true;let ok=0,erro='';
  while(a.length){const it=a[0];if(!it.id){it.id=novoId(it.k);setFila(a)}
-  try{await envio(it.k,it.v,it.id);ok++;a.shift();setFila(a)}catch(e){if(!e.rede)erro=e.message||'erro';break}}
+  try{await envio(it.k,it.v,it.id,it.em);ok++;a.shift();setFila(a)}catch(e){if(!e.rede)erro=e.message||'erro';break}}
  flushing=false;if(erro)toast('Um lançamento guardado não entrou na planilha: '+erro+'.',false);
  if(ok){toast(ok+(ok===1?' lançamento guardado foi enviado':' lançamentos guardados foram enviados')+' para a planilha.',false);await load()}else if(!F)lancarHome()}
 addEventListener('online',()=>flush());
@@ -544,11 +544,12 @@ $('#v-lancar').addEventListener('input',()=>{if(F)preview()});
 $('#v-lancar').addEventListener('submit',e=>{e.preventDefault();save()});
 
 /* ---------- Histórico ---------- */
+const lanc=c=>{const l=c&&D&&D.lg&&D.lg[c];if(!l)return [];const m=String(l[0]).match(/^(\d\d\/\d\d\/\d{4}),? (\d\d:\d\d)/);return [['Lançado em',(m?m[1]+' às '+m[2]:String(l[0]))+(l[1]?' · '+l[1]:'')]]};
 function renderHist(){if(!D)return;let all=[];
  for(const S of sel()){const nm=S.nome,ed=S.w;
-  S.ap.filter(inPer).forEach(a=>all.push({k:'ap',id:S.aba+'|ap|'+a.row,ed:ed&&dono(),d:a.d,a:a.tal+' · '+a.faz,b:nm+' · '+a.quem+(a.tipo?' · '+a.tipo:''),v:ha(a.ha),x:dono()?[['Valor',cata(a.tipo)?'não cobrado':brl(a.ha*S.price)],['Linha da planilha',String(a.row)]]:[['Fazenda',a.faz||'—'],['Aplicação',a.tipo||'—']]}));
-  if(dono())[...S.fx,...S.vr].filter(inPer).forEach(c=>all.push({k:'gasto',id:S.aba+'|'+c.t+'|'+c.row,ed,d:c.d,a:c.mot||c.cat||'Gasto',b:nm+' · '+({IT:'pago por mim',AT:'pago pelo AT',RT:'pago pelo RT'}[c.resp]||c.resp)+(c.cat?' · '+c.cat:''),v:brl(c.v),x:[['Quantidade',c.q||'—'],[c.resp==='RT'?'Pago ao RT?':'Pago ao AT?',c.resp==='AT'||c.resp==='RT'?(c.pago||'Não'):'—'],['Linha da planilha',String(c.row)]]}))}
- if(dono())D.rec.filter(inPer).forEach(r=>all.push({k:'rec',id:'|rec|'+r.row,ed:true,d:r.d,a:'Recebi do AT',b:r.obs||'',v:brl(r.v),x:[['Linha da aba RECEBIDOS',String(r.row)]]}));
+  S.ap.filter(inPer).forEach(a=>all.push({k:'ap',id:S.aba+'|ap|'+a.row,ed:ed&&dono(),d:a.d,a:a.tal+' · '+a.faz,b:nm+' · '+a.quem+(a.tipo?' · '+a.tipo:''),v:ha(a.ha),x:lanc(a.code).concat(dono()?[['Valor',cata(a.tipo)?'não cobrado':brl(a.ha*S.price)],['Linha da planilha',String(a.row)]]:[['Fazenda',a.faz||'—'],['Aplicação',a.tipo||'—']])}));
+  if(dono())[...S.fx,...S.vr].filter(inPer).forEach(c=>all.push({k:'gasto',id:S.aba+'|'+c.t+'|'+c.row,ed,d:c.d,a:c.mot||c.cat||'Gasto',b:nm+' · '+({IT:'pago por mim',AT:'pago pelo AT',RT:'pago pelo RT'}[c.resp]||c.resp)+(c.cat?' · '+c.cat:''),v:brl(c.v),x:[...lanc(c.code),['Quantidade',c.q||'—'],[c.resp==='RT'?'Pago ao RT?':'Pago ao AT?',c.resp==='AT'||c.resp==='RT'?(c.pago||'Não'):'—'],['Linha da planilha',String(c.row)]]}))}
+ if(dono())D.rec.filter(inPer).forEach(r=>all.push({k:'rec',id:'|rec|'+r.row,ed:true,d:r.d,a:'Recebi do AT',b:r.obs||'',v:brl(r.v),x:[...lanc(r.code),['Linha da aba RECEBIDOS',String(r.row)]]}));
  all.sort((p,q2)=>(q2.d||0)-(p.d||0));const tot=all.length;if(histF!=='tudo')all=all.filter(x=>x.k===histF);
  const f=(dono()?[['tudo','Tudo'],['ap','Aplicações'],['gasto','Gastos'],['rec','Recebimentos']]:[]).map(([k,t])=>`<button type="button" data-h="${k}" aria-pressed="${k===histF}">${t}</button>`).join('');
  $('#v-hist').innerHTML=filterBar()+`<div class="filt">${f}</div><p class="note" style="margin:0 0 8px">${all.length} de ${tot} lançamentos · ${esc(perLabel())}. ${dono()?'Toque num lançamento para ver, editar ou apagar.':'Toque numa aplicação para ver os detalhes.'}</p>`+all.slice(0,histN).map((x,i)=>`<div class="it" style="--i:${Math.min(i,12)}"><button type="button"><span class="a">${esc(x.a)}</span><span class="v n">${esc(x.v)}</span><span class="b">${esc(fd(x.d))} · ${esc(x.b)}</span></button><div class="x">${lines(x.x)}${!dono()?'':x.ed?`<div class="xb"><button type="button" class="sec" data-ed="${esc(x.id)}">Editar ou apagar</button></div>`:'<p class="note">Esta safra é antiga: para corrigir, edite na planilha.</p>'}</div></div>`).join('')+(all.length>histN?`<button type="button" class="more" id="more">Mostrar mais (${all.length-histN})</button>`:'')+(all.length?'':'<p class="msg">Nada neste filtro.</p>');}
@@ -675,7 +676,7 @@ function rpLe(){const d=$('#rp-d');if(d)RP.data=d.value;document.querySelectorAl
 async function rpSalva(){rpLe();const b=$('#rp-s');b.disabled=true;b.textContent='Salvando…';
  const vs=RP.itens.map(it=>{const t=D.tal.find(x=>x.row===it.row);return {k:'ap',id:novoId('ap'),v:{data:it.data||RP.data,faz:t.faz,tal:t.nome,ha:it.ha,quem:RP.quem,tipo:it.tipo}}});
  const tot=vs.reduce((s,x)=>s+parseFloat(x.v.ha),0);
- try{await api({ops:vs.map(x=>({op:'novo',k:'ap',id:x.id,v:x.v}))});lastUndo=vs.map(x=>x.id);RP=null;
+ try{await api({ops:vs.map(x=>({op:'novo',k:'ap',id:x.id,quando:Date.now(),v:x.v}))});lastUndo=vs.map(x=>x.id);RP=null;
   celebrate(['+ '+ha(tot),vs.length+(vs.length===1?' aplicação salva':' aplicações salvas')]);toast('Salvo na planilha.',true);await load()}
  catch(e){if(e.rede){vs.forEach(x=>addFila('ap',x.v,x.id));RP=null;toast('Sem sinal: guardei no celular. Vai para a planilha quando o sinal voltar.',false);renderRap()}
   else{toast('Não salvou: '+(e&&e.message||'erro')+'. Toque em Salvar de novo (não duplica).',false);b.disabled=false;b.textContent='Salvar'}}}

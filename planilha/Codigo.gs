@@ -104,9 +104,26 @@ function livre(sh, col, de, ate) {
 }
 function grava(sh, row, col, valores) { sh.getRange(row, col, 1, valores.length).setValues([valores]); }
 function limpa(sh, row, col, n) { sh.getRange(row, col, 1, n).clearContent(); }
-function registra(quem, safra, tab, acao, linha, antes, depois, codigo) {
+function registra(quem, safra, tab, acao, linha, antes, depois, codigo, quando) {
   const sh = aba('REGISTRO');
-  grava(sh, sh.getLastRow() + 1, 1, [agora(), quem, safra, tab, acao, String(linha), antes || '', depois || '', codigo || '']);
+  grava(sh, sh.getLastRow() + 1, 1, [quando || agora(), quem, safra, tab, acao, String(linha), antes || '', depois || '', codigo || '']);
+}
+/* Hora em que a pessoa tocou em Salvar no celular (vale também para o que ficou guardado sem internet). */
+function horaDoCelular(op) {
+  const n = Number(op && op.quando), agoraMs = Date.now();
+  if (!isFinite(n) || n > agoraMs + 5 * 60000 || n < agoraMs - 60 * 864e5) return '';
+  return Utilities.formatDate(new Date(n), fuso(), 'dd/MM/yyyy HH:mm:ss');
+}
+/* Código do lançamento → [data e hora em que foi lançado, quem lançou], tirado da aba REGISTRO. */
+function lancados(soAplicacoes) {
+  const sh = ss().getSheetByName('REGISTRO'), n = sh ? sh.getLastRow() - 1 : 0, r = {};
+  if (n < 1) return r;
+  sh.getRange(2, 1, n, 9).getDisplayValues().forEach(l => {
+    const c = String(l[8] || '').trim();
+    if (!c || l[4] !== 'incluiu' || r[c] || (soAplicacoes && !/^ap/.test(c))) return;
+    r[c] = [l[0], l[1]];
+  });
+  return r;
 }
 
 /* ---------------- leitura ---------------- */
@@ -122,6 +139,7 @@ function dados(a) {
     cm: ler('COMISSOES', 'A2:D1000'), ls: ler('LISTAS', 'C2:C60'), seasons: seasons
   };
   if (a.papel === 'consulta') consulta(r, metas);
+  r.lg = lancados(a.papel === 'consulta');
   return r;
 }
 /* Acesso de consulta: tira tudo que é valor em R$, menos o que é do próprio Leandro (comissão e salário). */
@@ -263,7 +281,7 @@ function novo(op, quem) {
   ordena(sh); ordenaGeral();
   const fim = achaCodigo(id).filter(x => x.t !== 'com')[0];
   if (fim) g.linha = fim.row;
-  registra(quem, g.safra, g.tab, 'incluiu', g.linha, '', g.desc, id);
+  registra(quem, g.safra, g.tab, 'incluiu', g.linha, '', g.desc, id, horaDoCelular(op));
   return { id: id, linha: g.linha };
 }
 
