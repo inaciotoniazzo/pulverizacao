@@ -124,6 +124,7 @@ input,select{width:100%;min-height:48px;border:1px solid var(--line);border-radi
 <section id="v-lancar" class="view" hidden></section>
 
 <style>
+.olhow{display:flex;justify-content:flex-end;margin-bottom:6px}.olho{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px}.olho svg{width:18px;height:18px}.olho[aria-pressed=true]{background:#eef2f7}
 .filt{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
 .filt button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
 .filt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -195,7 +196,7 @@ nav button{transition:color .2s}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .pri{flex:none;padding:0 18px}
 </style>
 <section id="v-cad" class="view" hidden></section>
-<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 24/12 · 1</p>
+<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 25/12 · 1</p>
 </main>
 
 <style>
@@ -358,7 +359,7 @@ const prox1=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()
 function render(){if(!D)return;cardN=0;const {rec,fung}=D;
   const c=calc(sel(),inPer), P=perLabel(), A=atSaldo();
   const cnt=k=>fung.filter(f=>f.st===k).length;
-  let h=filterBar();
+  const oc=localStorage.getItem('ocultoDrone')==='1';let h=`<div class="olhow"><button type="button" class="olho" data-olho aria-pressed="${oc}" aria-label="${oc?'Mostrar valores':'Esconder valores'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${oc?'<path d="M4 4l16 16"/>':''}</svg><span>${oc?'Mostrar valores':'Esconder valores'}</span></button></div>`+filterBar();
   if(dono()){h+=card('lucro','Lucro · '+P,brl(c.lucro),ha(c.haT)+' aplicados'+(c.n?' em '+c.n+' lançamentos':''),
     lines([['Aplicações cobradas ('+ha(c.haC)+')',brl(c.rec)],['Gastos pagos pelo AT','− '+brl(c.AT)],['Gastos pagos por mim (IT)','− '+brl(c.ITx)],...(c.RTd?[['Gastos do RT que vou pagar','− '+brl(c.RTd)]]:[]),['Comissão do Leandro ('+ha(c.haL)+')','− '+brl(c.comGer)],['Lucro',brl(c.lucro),1]])+
     (c.equip?lines([['Lucro sem contar drones e carregador',brl(c.lucro+c.equip)]]):'')+
@@ -393,8 +394,8 @@ function render(){if(!D)return;cardN=0;const {rec,fung}=D;
   const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,ha(v)]);
   h+=card('ha','Hectares · '+P,ha(c.haT),'Inácio '+ha(c.haI)+' · Leandro '+ha(c.haL),
     '<p class="note">Por fazenda</p>'+lines(top(c.faz))+'<p class="note">Por aplicação</p>'+lines(top(c.tipo)));
-  $('#v-inicio').innerHTML=h;renderHist();renderFung();if(dono()){renderCad();if(!F)lancarHome();if(!RP||!RP.itens)renderRap()}}
-$('#v-inicio').addEventListener('click',e=>{if(onFilter(e))return;const b=e.target.closest('.card>button');if(!b)return;const id=b.parentNode.dataset.c;open[id]=!open[id];justId=open[id]?id:null;render();justId=null});
+  $('#v-inicio').innerHTML=oc?h.replace(/(−\s?|-)?R\$\s?[\d.]+,\d{2}/g,'R$ ****'):h;renderHist();renderFung();if(dono()){renderCad();if(!F)lancarHome();if(!RP||!RP.itens)renderRap()}}
+$('#v-inicio').addEventListener('click',e=>{if(e.target.closest('[data-olho]')){localStorage.setItem('ocultoDrone',localStorage.getItem('ocultoDrone')==='1'?'0':'1');render();return}if(onFilter(e))return;const b=e.target.closest('.card>button');if(!b)return;const id=b.parentNode.dataset.c;open[id]=!open[id];justId=open[id]?id:null;render();justId=null});
 $('#v-inicio').addEventListener('change',onFilterSel);
 
 /* ---------- talhões / fungicidas ---------- */
