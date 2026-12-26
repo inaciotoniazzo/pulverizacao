@@ -53,15 +53,15 @@ main{max-width:720px;margin:auto;padding:16px max(4vw,14px)}
 :root[data-theme=dark] .card.pg .big{color:#ef7b7b}
 :root[data-theme=dark] .card.rc .big{color:#7fd19c}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .card.pg .big{color:#ef7b7b}:root:not([data-theme=light]) .card.rc .big{color:#7fd19c}}
-.card>button{all:unset;display:block;width:100%;padding:16px 18px;cursor:pointer;box-sizing:border-box}
+.card>button{all:unset;display:block;width:100%;padding:14px 16px;cursor:pointer;box-sizing:border-box}
 .card>button:focus-visible{outline:3px solid var(--act);outline-offset:-3px}
 .lab{color:var(--mut);font-size:14px;display:flex;justify-content:space-between;gap:8px}
-.lab i{font-style:normal;color:var(--act);font-weight:600;font-size:13px}
-.big{font:800 clamp(30px,8vw,40px)/1.1 Archivo,sans-serif;margin-top:4px}
-.big.hero{font-size:clamp(36px,10vw,52px);color:var(--g)}
+.lab i{font-style:normal;color:light-dark(var(--act),#8fb0ff);font-weight:600;font-size:13px}
+.big{font:800 clamp(24px,6.6vw,30px)/1.15 Archivo,sans-serif;margin-top:4px;letter-spacing:-.01em}
+.big.hero{font-size:clamp(28px,8vw,36px);color:var(--g)}
 :root[data-theme=dark] .big.hero{color:#7fd19c}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .big.hero{color:#7fd19c}}
-.sub{color:var(--mut);font-size:14px;margin-top:2px}
+.sub{color:var(--mut);font-size:13px;margin-top:2px;line-height:1.35}
 .det{display:none;border-top:1px solid var(--line);padding:6px 18px 14px;background:var(--g2)}
 .card.open .det{display:block}
 .ln{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
@@ -124,7 +124,7 @@ input,select{width:100%;min-height:48px;border:1px solid var(--line);border-radi
 <section id="v-lancar" class="view" hidden></section>
 
 <style>
-.olhow{display:flex;justify-content:flex-end;margin-bottom:6px}.olho{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px}.olho svg{width:18px;height:18px}.olho[aria-pressed=true]{background:#eef2f7}
+.olho{-webkit-appearance:none;appearance:none;display:inline-grid;place-items:center;width:40px;height:40px;flex:0 0 40px;margin-left:auto;padding:0;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer}.olho svg{width:20px;height:20px}.olho[aria-pressed=true]{background:var(--g2);color:var(--ink);border-color:transparent}
 .filt{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
 .filt button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
 .filt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -167,7 +167,7 @@ input,select{width:100%;min-height:48px;border:1px solid var(--line);border-radi
 .card,.it{transition:transform .15s ease,box-shadow .2s ease}
 .card>button:active,.it>button:active{transform:scale(.985)}
 .card:has(>button:active){transform:scale(.99)}
-.cico{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;margin-right:8px;vertical-align:middle;color:#fff;background:linear-gradient(140deg,var(--c))}
+.cico{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;margin-right:8px;vertical-align:middle;color:#fff;background:linear-gradient(140deg,var(--c))}
 .cico svg{width:16px;height:16px}
 .lab>span{display:inline-flex;align-items:center}
 .fu.s-bad .pill{animation:ring 2.2s ease-out infinite}
@@ -196,7 +196,7 @@ nav button{transition:color .2s}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .pri{flex:none;padding:0 18px}
 </style>
 <section id="v-cad" class="view" hidden></section>
-<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 25/12 · 1</p>
+<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 26/12 · 1</p>
 </main>
 
 <style>
@@ -359,7 +359,7 @@ const prox1=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()
 function render(){if(!D)return;cardN=0;const {rec,fung}=D;
   const c=calc(sel(),inPer), P=perLabel(), A=atSaldo();
   const cnt=k=>fung.filter(f=>f.st===k).length;
-  const oc=localStorage.getItem('ocultoDrone')==='1';let h=`<div class="olhow"><button type="button" class="olho" data-olho aria-pressed="${oc}" aria-label="${oc?'Mostrar valores':'Esconder valores'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${oc?'<path d="M4 4l16 16"/>':''}</svg><span>${oc?'Mostrar valores':'Esconder valores'}</span></button></div>`+filterBar();
+  const oc=localStorage.getItem('ocultoDrone')==='1';let h=filterBar().replace('<label class="msel">',`<button type="button" class="olho" data-olho aria-pressed="${oc}" aria-label="${oc?'Mostrar valores':'Esconder valores'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${oc?'<path d="M4 4l16 16"/>':''}</svg></button><label class="msel">`);
   if(dono()){h+=card('lucro','Lucro · '+P,brl(c.lucro),ha(c.haT)+' aplicados'+(c.n?' em '+c.n+' lançamentos':''),
     lines([['Aplicações cobradas ('+ha(c.haC)+')',brl(c.rec)],['Gastos pagos pelo AT','− '+brl(c.AT)],['Gastos pagos por mim (IT)','− '+brl(c.ITx)],...(c.RTd?[['Gastos do RT que vou pagar','− '+brl(c.RTd)]]:[]),['Comissão do Leandro ('+ha(c.haL)+')','− '+brl(c.comGer)],['Lucro',brl(c.lucro),1]])+
     (c.equip?lines([['Lucro sem contar drones e carregador',brl(c.lucro+c.equip)]]):'')+
@@ -431,7 +431,7 @@ const ICO={
  gasto:'<svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="14" width="24" height="38" rx="3" fill="rgba(255,255,255,.2)"/><path d="M18 22h16v10H18zM38 24l8 6v16a3 3 0 0 0 6 0V28l-6-6"/><path d="M10 52h32"/></svg>',
  rec:'<svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><ellipse cx="26" cy="44" rx="14" ry="5" fill="rgba(255,255,255,.2)"/><path d="M12 44v-6c0 3 6 5 14 5s14-2 14-5v6"/><ellipse cx="26" cy="32" rx="14" ry="5" fill="rgba(255,255,255,.2)"/><path d="M12 32v6M40 32v6"/><circle cx="46" cy="20" r="9" fill="rgba(255,255,255,.25)"/><path d="M46 15v10M42 20h8"/></svg>',
  lea:'<svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="26" cy="22" r="9" fill="rgba(255,255,255,.25)"/><path d="M10 52c2-10 9-15 16-15s14 5 16 15"/><path d="M44 30h12M50 24v12" /></svg>'};
-const FORMS={ap:{t:'Aplicação',s:'Talhão, hectares e quem aplicou',c:'#1f7a45,#2fa35c'},gasto:{t:'Gasto',s:'Diesel, gasolina, peças, Roma',c:'#b4551b,#e0782c'},rec:{t:'Recebi do AT',s:'Dinheiro que entrou',c:'#1546d6,#3a78f0'},lea:{t:'Paguei o Leandro',s:'Comissão ou salário',c:'#6b3fb8,#8f62de'}};
+const FORMS={ap:{t:'Aplicação',s:'Talhão, hectares e quem aplicou',c:'#1f7a45,#2fa35c'},gasto:{t:'Gasto',s:'Diesel, gasolina, peças, ajudantes',c:'#b4551b,#e0782c'},rec:{t:'Recebi do AT',s:'Dinheiro que entrou',c:'#1546d6,#3a78f0'},lea:{t:'Paguei o Leandro',s:'Comissão ou salário',c:'#6b3fb8,#8f62de'}};
 const RESP={'Eu (IT)':'IT',AT:'AT','RT':'RT'}, RESPI={IT:'Eu (IT)',AT:'AT',RT:'RT'};
 function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
 function lancarHome(){F=null;const t0=new Date();t0.setHours(0,0,0,0);const w0=new Date(t0);w0.setDate(w0.getDate()-((w0.getDay()+6)%7));
