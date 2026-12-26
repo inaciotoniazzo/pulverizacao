@@ -47,21 +47,21 @@ main{max-width:720px;margin:auto;padding:16px max(4vw,14px)}
 <div id="status" class="msg">Conectando à sua planilha do Google…</div>
 
 <style>
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:12px;overflow:hidden}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:9px;overflow:hidden}
 .card.pg .big{color:#d64545}
 .card.rc .big{color:var(--g)}
 :root[data-theme=dark] .card.pg .big{color:#ef7b7b}
 :root[data-theme=dark] .card.rc .big{color:#7fd19c}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .card.pg .big{color:#ef7b7b}:root:not([data-theme=light]) .card.rc .big{color:#7fd19c}}
-.card>button{all:unset;display:block;width:100%;padding:14px 16px;cursor:pointer;box-sizing:border-box}
+.card>button{all:unset;display:block;width:100%;padding:11px 14px;cursor:pointer;box-sizing:border-box}
 .card>button:focus-visible{outline:3px solid var(--act);outline-offset:-3px}
-.lab{color:var(--mut);font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.lab{color:var(--mut);font-size:13px;display:flex;justify-content:space-between;gap:8px}
 .lab i{font-style:normal;color:light-dark(var(--act),#8fb0ff);font-weight:600;font-size:13px}
-.big{font:800 clamp(24px,6.6vw,30px)/1.15 Archivo,sans-serif;margin-top:4px;letter-spacing:-.01em}
-.big.hero{font-size:clamp(28px,8vw,36px);color:var(--g)}
+.big{font:800 clamp(21px,5.6vw,25px)/1.15 Archivo,sans-serif;margin-top:2px;letter-spacing:-.01em}
+.big.hero{font-size:clamp(24px,6.6vw,29px);color:var(--g)}
 :root[data-theme=dark] .big.hero{color:#7fd19c}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .big.hero{color:#7fd19c}}
-.sub{color:var(--mut);font-size:13px;margin-top:2px;line-height:1.35}
+.sub{color:var(--mut);font-size:12.5px;margin-top:1px;line-height:1.3}
 .det{display:none;border-top:1px solid var(--line);padding:6px 18px 14px;background:var(--g2)}
 .card.open .det{display:block}
 .ln{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
@@ -124,7 +124,7 @@ input,select{width:100%;min-height:48px;border:1px solid var(--line);border-radi
 <section id="v-lancar" class="view" hidden></section>
 
 <style>
-.olho{-webkit-appearance:none;appearance:none;display:inline-grid;place-items:center;width:40px;height:40px;flex:0 0 40px;margin-left:auto;padding:0;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer}.olho svg{width:20px;height:20px}.olho[aria-pressed=true]{background:var(--g2);color:var(--ink);border-color:transparent}
+.olho{-webkit-appearance:none;appearance:none;display:inline-grid;place-items:center;width:40px;height:40px;flex:0 0 40px;margin-left:auto;padding:0;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer}.olho svg{width:20px;height:20px}.olho[aria-pressed=true]{background:#e6f1ea;color:#16201a;border-color:transparent}#v-inicio .olho{background:#fff;color:#16201a;border-color:#e1e7e2}#v-inicio .olho[aria-pressed=true]{background:#e6f1ea}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #v-inicio .olho{background:#17201a;color:#e8efe9;border-color:#2f3d33}:root:not([data-theme=light]) #v-inicio .olho[aria-pressed=true]{background:#1f5a36;color:#fff;border-color:#1f5a36}}:root[data-theme=dark] #v-inicio .olho{background:#17201a;color:#e8efe9;border-color:#2f3d33}:root[data-theme=dark] #v-inicio .olho[aria-pressed=true]{background:#1f5a36;color:#fff;border-color:#1f5a36}
 .filt{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
 .filt button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
 .filt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -167,7 +167,7 @@ input,select{width:100%;min-height:48px;border:1px solid var(--line);border-radi
 .card,.it{transition:transform .15s ease,box-shadow .2s ease}
 .card>button:active,.it>button:active{transform:scale(.985)}
 .card:has(>button:active){transform:scale(.99)}
-.cico{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;margin-right:8px;vertical-align:middle;color:#fff;background:linear-gradient(140deg,var(--c))}
+.cico{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;margin-right:8px;vertical-align:middle;color:#fff;background:linear-gradient(140deg,var(--c))}
 .cico svg{width:16px;height:16px}
 .lab>span{display:inline-flex;align-items:center}
 .fu.s-bad .pill{animation:ring 2.2s ease-out infinite}
@@ -196,7 +196,7 @@ nav button{transition:color .2s}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .pri{flex:none;padding:0 18px}
 </style>
 <section id="v-cad" class="view" hidden></section>
-<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 26/12 · 1</p>
+<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 26/12 · 2</p>
 </main>
 
 <style>
