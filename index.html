@@ -135,9 +135,17 @@ input,select{width:100%;min-height:48px;border:1px solid var(--line);border-radi
 .it.open .x{display:block}
 .fb{margin-bottom:10px}.frow{display:flex;gap:8px;align-items:center}.fsel{flex:1;min-width:0}.fsel+.fsel{flex:1.25}.fsel select{width:100%;min-height:42px;border-radius:12px;font-size:13.5px;font-weight:600;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 24px 0 10px;text-overflow:ellipsis}
 .alerta{-webkit-appearance:none;appearance:none;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin-bottom:9px;border:0;border-radius:14px;background:#c0392b;color:#fff;font:inherit;font-weight:700;font-size:15px;text-align:left;cursor:pointer}.alerta.am{background:#c77a12}.alerta.ok{background:var(--g2);color:var(--ink)}.alerta svg{width:22px;height:22px;flex:0 0 22px}.alerta span{flex:1}.alerta small{display:block;font-weight:500;font-size:12.5px;opacity:.9;margin-top:1px}.alerta b{font-size:24px;line-height:1;opacity:.8}
-.semc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:9px}.semt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--mut);font-size:13px}.semt b{color:var(--ink);font:800 18px Archivo,sans-serif}.semt small{font:500 12px system-ui,sans-serif;color:var(--mut)}
-.barras{display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:10px}.barras div{flex:1;background:light-dark(#cfe3d6,#2a4533);border-radius:6px 6px 2px 2px;transform-origin:bottom;animation:cresce .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}.barras div.at{background:#2f7d4a}
-.bl{display:flex;gap:6px;margin-top:4px}.bl span{flex:1;text-align:center;font-size:10.5px;color:var(--mut)}.semn{margin:8px 0 0;font-size:13px;color:var(--mut)}.semn b{color:var(--ink)}.semn .up{color:#2f9e5a;font-weight:700}.semn .dn{color:#d64545;font-weight:700}
+.semc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:9px}
+.semt{display:flex;justify-content:space-between;gap:12px}.semt>div{display:flex;flex-direction:column}.semm{text-align:right;align-items:flex-end}.semk{font-size:12px;color:var(--mut)}.semt b{font:800 22px/1.15 Archivo,sans-serif;color:var(--ink)}.semm b{font-size:17px;margin-top:3px}.semt small{font-size:12px;color:var(--mut)}.semt small.up{color:#2f9e5a;font-weight:700}.semt small.dn{color:#d64545;font-weight:700}
+.barw{position:relative;margin-top:12px}.barras{display:flex;align-items:stretch;gap:5px;height:104px}
+.bar{-webkit-appearance:none;appearance:none;all:unset;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;cursor:pointer;border-radius:8px;padding:0 1px;min-width:0}
+.bv{font:700 10.5px system-ui,sans-serif;text-align:center;color:var(--mut);margin-bottom:3px;white-space:nowrap}
+.bc{display:flex;flex-direction:column-reverse;background:light-dark(#2f7d4a,#3f9a60);border-radius:6px 6px 3px 3px;overflow:hidden;transform-origin:bottom;animation:cresce .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d);opacity:.72;transition:opacity .2s}
+.bl1{display:block;background:light-dark(#9fd3b2,#9fd3b2)}.bar.sel .bc{opacity:1}.bar.sel .bv{color:var(--ink)}.bar.at .bc{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(255,255,255,.18) 5px 9px)}
+.medl{position:absolute;left:0;right:0;border-top:1.5px dashed var(--mut);opacity:.55;pointer-events:none;margin-bottom:0}.medl em{position:absolute;left:0;top:-14px;z-index:1;padding:0 3px;border-radius:4px;background:var(--card);font:600 10px system-ui,sans-serif;color:var(--mut);font-style:normal}
+.bx{display:flex;gap:5px;margin-top:5px}.bx span{flex:1;text-align:center;font-size:10.5px;color:var(--mut)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11.5px;color:var(--mut);align-items:center}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.li{background:light-dark(#2f7d4a,#3f9a60)}.ll{background:#9fd3b2}.lt{margin-left:auto}
+.semn{margin:8px 0 0;padding:9px 10px;border-radius:10px;background:var(--g2);font-size:13px;line-height:1.4;color:var(--ink)}.semn b{font-weight:800}
 @keyframes cresce{from{transform:scaleY(0)}}@media (prefers-reduced-motion:reduce){.barras div{animation:none}}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
 .seg button{min-height:42px;border:0;border-radius:10px;background:transparent;font-weight:600;font-size:14px}
@@ -201,7 +209,7 @@ nav button{transition:color .2s}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .pri{flex:none;padding:0 18px}
 </style>
 <section id="v-cad" class="view" hidden></section>
-<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 26/12 · 3</p>
+<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 26/12 · 4</p>
 </main>
 
 <style>
@@ -362,13 +370,24 @@ const prox1=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()
 function topo(){let h='';const f=D.fung||[],n=k=>f.filter(x=>x.st===k).length,at=n('ATRASADO'),ag=n('APLICAR');
  if(at||ag)h+=`<button type="button" class="alerta${at?'':' am'}" data-go="fung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>${at?at+(at===1?' talhão atrasado':' talhões atrasados'):ag+(ag===1?' talhão para aplicar agora':' talhões para aplicar agora')}<small>${at&&ag?ag+' para aplicar agora · ':''}Toque para ver os fungicidas</small></span><b aria-hidden="true">›</b></button>`;
  else if(f.length)h+=`<button type="button" class="alerta ok" data-go="fung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg><span>Fungicidas em dia<small>Nenhum talhão atrasado</small></span><b aria-hidden="true">›</b></button>`;
- const seg=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return +x},hoje=seg(new Date()),W=7*864e5,N=8,v=Array(N).fill(0);
- sel().forEach(S=>S.ap.forEach(a=>{if(!a.d)return;const i=N-1-Math.round((hoje-seg(a.d))/W);if(i>=0&&i<N)v[i]+=a.ha}));
- if(v.some(x=>x>0)){const mx=Math.max(...v),ps=v[N-2],an=v[N-3],pc=an>0?Math.round((ps-an)/an*100):null,lb=i=>{const d=new Date(hoje-(N-1-i)*W);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
-  h+=`<section class="semc" aria-label="Hectares por semana"><div class="semt"><span>Hectares por semana</span><b>${esc(ha(v[N-1]))} <small>esta semana</small></b></div>
-  <div class="barras">${v.map((x,i)=>`<div class="${i===N-1?'at':''}" style="height:${mx?Math.max(4,x/mx*100):4}%;--d:${i*40}ms" title="${esc(lb(i)+': '+ha(x))}"></div>`).join('')}</div>
-  <div class="bl">${v.map((x,i)=>`<span>${i===N-1?'agora':lb(i)}</span>`).join('')}</div>
-  <p class="semn">Semana passada: <b>${esc(ha(ps))}</b>${pc===null?'':` <span class="${pc>=0?'up':'dn'}">${pc>=0?'↑':'↓'} ${Math.abs(pc)}%</span> em relação à anterior`}</p></section>`}
+ const dia=d=>{const x=new Date(d);x.setHours(0,0,0,0);return +x},seg=d=>{const x=new Date(dia(d));x.setDate(x.getDate()-((x.getDay()+6)%7));return +x},hoje=dia(new Date()),sg0=seg(hoje),W=7*864e5,N=8;
+ const sm=Array.from({length:N},()=>({i:0,l:0,n:0,d:{}})),u7={t:0,n:0};
+ sel().forEach(S=>S.ap.forEach(a=>{if(!a.d||!(a.ha>0))return;const k=dia(a.d),j=N-1-Math.round((sg0-seg(a.d))/W);
+  if(j>=0&&j<N){const w=sm[j];if(a.quem==='Leandro')w.l+=a.ha;else w.i+=a.ha;w.n++;w.d[k]=(w.d[k]||0)+a.ha}
+  const ag=Math.round((hoje-k)/864e5);if(ag>=0&&ag<7){u7.t+=a.ha;u7.n++}}));
+ const tot=w=>w.i+w.l,cheias=sm.slice(0,N-1).filter(w=>tot(w)>0),med=cheias.length?cheias.reduce((t,w)=>t+tot(w),0)/cheias.length:0;
+ if(sm.some(w=>tot(w)>0)){const mx=Math.max(med,...sm.map(tot)),hi=x=>Math.round(x).toLocaleString('pt-BR'),dm=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')},
+  DS=['dom','seg','ter','qua','qui','sex','sáb'],
+  det=(w,j)=>{const ini=sg0-(N-1-j)*W,fim=Math.min(ini+6*864e5,hoje),dd=Object.entries(w.d).sort((x,y)=>y[1]-x[1])[0];
+   return (j===N-1?'Esta semana ('+dm(ini)+' a '+dm(fim)+')':'Semana de '+dm(ini)+' a '+dm(ini+6*864e5))+': <b>'+hi(tot(w))+' ha</b>'+(tot(w)?' · Inácio '+hi(w.i)+' · Leandro '+hi(w.l)+(dd?' · melhor dia: '+DS[new Date(+dd[0]).getDay()]+' '+dm(+dd[0])+' ('+hi(dd[1])+' ha)':''):' · nenhuma aplicação')};
+  const ult=sm.map(tot).reduce((r,x,j)=>x>0?j:r,N-1),cmp=med?Math.round((u7.t-med)/med*100):null;
+  h+=`<section class="semc" aria-label="Ritmo de aplicação">
+  <div class="semt"><div><span class="semk">Últimos 7 dias</span><b>${hi(u7.t)} ha</b><small>${u7.n} ${u7.n===1?'lançamento':'lançamentos'}</small></div>
+  <div class="semm"><span class="semk">Média por semana</span><b>${hi(med)} ha</b>${cmp===null||!u7.t?'':`<small class="${cmp>=0?'up':'dn'}">${cmp>=0?'acima':'abaixo'} da média ${cmp>=0?'↑':'↓'} ${Math.abs(cmp)}%</small>`}</div></div>
+  <div class="barw">${med?`<i class="medl" style="bottom:${med/mx*100}%"><em>média</em></i>`:''}<div class="barras">${sm.map((w,j)=>{const t=tot(w);return `<button type="button" class="bar${j===N-1?' at':''}${j===ult?' sel':''}" data-sem data-t="${esc(det(w,j))}" aria-label="${esc(det(w,j).replace(/<[^>]+>/g,''))}"><span class="bv">${t?hi(t):''}</span><span class="bc" style="height:${mx?Math.max(t?6:2,t/mx*100):2}%;--d:${j*45}ms"><span class="bl1" style="height:${t?w.l/t*100:0}%"></span></span></button>`}).join('')}</div></div>
+  <div class="bx">${sm.map((w,j)=>`<span>${j===N-1?'esta':dm(sg0-(N-1-j)*W)}</span>`).join('')}</div>
+  <div class="leg"><span><i class="li"></i>Inácio</span><span><i class="ll"></i>Leandro</span><span class="lt">Toque numa barra para ver a semana</span></div>
+  <p class="semn" id="semd">${det(sm[ult],ult)}</p></section>`}
  return h}
 function render(){if(!D)return;cardN=0;const {rec,fung}=D;
   const c=calc(sel(),inPer), P=perLabel(), A=atSaldo();
@@ -410,7 +429,7 @@ function render(){if(!D)return;cardN=0;const {rec,fung}=D;
   h+=card('ha','Hectares · '+P,ha(c.haT),'Inácio '+ha(c.haI)+' · Leandro '+ha(c.haL),
     '<p class="note">Por fazenda</p>'+lines(top(c.faz))+'<p class="note">Por aplicação</p>'+lines(top(c.tipo)));
   $('#v-inicio').innerHTML=oc?h.replace(/(−\s?|-)?R\$\s?[\d.]+,\d{2}/g,'R$ ****'):h;renderHist();renderFung();if(dono()){renderCad();if(!F)lancarHome();if(!RP||!RP.itens)renderRap()}}
-$('#v-inicio').addEventListener('click',e=>{if(e.target.closest('[data-go]')){go(e.target.closest('[data-go]').dataset.go);return}if(e.target.closest('[data-olho]')){localStorage.setItem('ocultoDrone',localStorage.getItem('ocultoDrone')==='1'?'0':'1');render();return}if(onFilter(e))return;const b=e.target.closest('.card>button');if(!b)return;const id=b.parentNode.dataset.c;open[id]=!open[id];justId=open[id]?id:null;render();justId=null});
+$('#v-inicio').addEventListener('click',e=>{const bb=e.target.closest('[data-sem]');if(bb){document.querySelectorAll('#v-inicio .bar.sel').forEach(x=>x.classList.remove('sel'));bb.classList.add('sel');const sd=document.getElementById('semd');if(sd)sd.innerHTML=bb.dataset.t;return}if(e.target.closest('[data-go]')){go(e.target.closest('[data-go]').dataset.go);return}if(e.target.closest('[data-olho]')){localStorage.setItem('ocultoDrone',localStorage.getItem('ocultoDrone')==='1'?'0':'1');render();return}if(onFilter(e))return;const b=e.target.closest('.card>button');if(!b)return;const id=b.parentNode.dataset.c;open[id]=!open[id];justId=open[id]?id:null;render();justId=null});
 $('#v-inicio').addEventListener('change',onFilterSel);
 
 /* ---------- talhões / fungicidas ---------- */
