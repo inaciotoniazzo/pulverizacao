@@ -133,7 +133,12 @@ input,select{width:100%;min-height:48px;border:1px solid var(--line);border-radi
 .it .a{font-weight:600}.it .b{color:var(--mut);font-size:13px}.it .v{text-align:right}
 .it .x{display:none;padding:0 14px 12px;font-size:14px;color:var(--mut)}
 .it.open .x{display:block}
-.fb{margin-bottom:12px}
+.fb{margin-bottom:10px}.frow{display:flex;gap:8px;align-items:center}.fsel{flex:1;min-width:0}.fsel+.fsel{flex:1.25}.fsel select{width:100%;min-height:42px;border-radius:12px;font-size:13.5px;font-weight:600;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 24px 0 10px;text-overflow:ellipsis}
+.alerta{-webkit-appearance:none;appearance:none;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin-bottom:9px;border:0;border-radius:14px;background:#c0392b;color:#fff;font:inherit;font-weight:700;font-size:15px;text-align:left;cursor:pointer}.alerta.am{background:#c77a12}.alerta.ok{background:var(--g2);color:var(--ink)}.alerta svg{width:22px;height:22px;flex:0 0 22px}.alerta span{flex:1}.alerta small{display:block;font-weight:500;font-size:12.5px;opacity:.9;margin-top:1px}.alerta b{font-size:24px;line-height:1;opacity:.8}
+.semc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:9px}.semt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--mut);font-size:13px}.semt b{color:var(--ink);font:800 18px Archivo,sans-serif}.semt small{font:500 12px system-ui,sans-serif;color:var(--mut)}
+.barras{display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:10px}.barras div{flex:1;background:light-dark(#cfe3d6,#2a4533);border-radius:6px 6px 2px 2px;transform-origin:bottom;animation:cresce .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}.barras div.at{background:#2f7d4a}
+.bl{display:flex;gap:6px;margin-top:4px}.bl span{flex:1;text-align:center;font-size:10.5px;color:var(--mut)}.semn{margin:8px 0 0;font-size:13px;color:var(--mut)}.semn b{color:var(--ink)}.semn .up{color:#2f9e5a;font-weight:700}.semn .dn{color:#d64545;font-weight:700}
+@keyframes cresce{from{transform:scaleY(0)}}@media (prefers-reduced-motion:reduce){.barras div{animation:none}}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
 .seg button{min-height:42px;border:0;border-radius:10px;background:transparent;font-weight:600;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--g);color:#fff}
@@ -196,7 +201,7 @@ nav button{transition:color .2s}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .pri{flex:none;padding:0 18px}
 </style>
 <section id="v-cad" class="view" hidden></section>
-<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 26/12 · 2</p>
+<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 26/12 · 3</p>
 </main>
 
 <style>
@@ -337,12 +342,10 @@ const inPer=x=>!FL.m||ym(x.d)===FL.m;
 function perLabel(){return (FL.s==='all'?'Todas as safras':sel()[0].nome)+(FL.m?' · '+mesNome(FL.m):'')}
 function filterBar(){const ms=new Set();sel().forEach(S=>[...S.ap,...S.fx,...S.vr].forEach(x=>{const k=ym(x.d);if(k)ms.add(k)}));
   const cur=ym(new Date()),list=[...ms].sort().reverse();if(FL.m&&!ms.has(FL.m))list.unshift(FL.m);const act=FL.s||D.S.aba;
-  return `<div class="fb"><div class="seg" role="group" aria-label="Safra">${D.seasons.map(s=>`<button type="button" data-s="${esc(s.aba)}" aria-pressed="${act===s.aba}">${esc(s.nome)}</button>`).join('')}<button type="button" data-s="all" aria-pressed="${act==='all'}">Todas</button></div>
-  <div class="mrow"><button type="button" class="mchip" data-m="" aria-pressed="${!FL.m}">Todo o período</button><button type="button" class="mchip" data-m="${cur}" aria-pressed="${FL.m===cur}">Este mês</button>
-  <label class="msel"><span class="sr">Escolher mês</span><select data-ms>${['<option value="">Outro mês…</option>',...list.map(k=>`<option value="${k}"${FL.m===k?' selected':''}>${esc(mesNome(k))}</option>`)].join('')}</select></label></div></div>`}
+  return `<div class="fb"><div class="frow"><label class="fsel"><span class="sr">Safra</span><select data-ss>${[...D.seasons.map(s=>`<option value="${esc(s.aba)}"${act===s.aba?' selected':''}>${esc(s.nome)}</option>`),`<option value="all"${act==='all'?' selected':''}>Todas as safras</option>`].join('')}</select></label><label class="fsel"><span class="sr">Período</span><select data-ms>${[`<option value="">Todo o período</option>`,`<option value="${cur}"${FL.m===cur?' selected':''}>Este mês</option>`,...list.filter(k=>k!==cur).map(k=>`<option value="${k}"${FL.m===k?' selected':''}>${esc(mesNome(k))}</option>`)].join('')}</select></label><!--olho--></div></div>`}
 function onFilter(e){const s=e.target.closest('[data-s]'),m=e.target.closest('[data-m]');
   if(s){FL.s=s.dataset.s===D.S.aba?'':s.dataset.s;render();return true}if(m){FL.m=m.dataset.m;render();return true}return false}
-function onFilterSel(e){if(e.target.matches('[data-ms]')){FL.m=e.target.value;render()}}
+function onFilterSel(e){if(e.target.matches('[data-ms]')){FL.m=e.target.value;render()}else if(e.target.matches('[data-ss]')){const v=e.target.value;FL.s=v===D.S.aba?'':v;render()}}
 
 function calc(list,f){const r={rec:0,AT:0,ITx:0,RT:0,RTd:0,comGer:0,equip:0,haT:0,haC:0,haL:0,haI:0,faz:{},tipo:{},n:0};
   for(const S of list){const ap=S.ap.filter(f),cu=[...S.fx,...S.vr].filter(f);
@@ -356,10 +359,22 @@ function calc(list,f){const r={rec:0,AT:0,ITx:0,RT:0,RTd:0,comGer:0,equip:0,haT:
 const atSaldo=()=>{const deve=D.seasons.reduce((s,x)=>s+x.rec,0),devo=D.seasons.reduce((s,x)=>s+x.ATdeve,0),pago=D.rec.reduce((s,x)=>s+x.v,0);return {deve,devo,pago,falta:deve-devo-pago}};
 const prox1=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,1)};
 
+function topo(){let h='';const f=D.fung||[],n=k=>f.filter(x=>x.st===k).length,at=n('ATRASADO'),ag=n('APLICAR');
+ if(at||ag)h+=`<button type="button" class="alerta${at?'':' am'}" data-go="fung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span>${at?at+(at===1?' talhão atrasado':' talhões atrasados'):ag+(ag===1?' talhão para aplicar agora':' talhões para aplicar agora')}<small>${at&&ag?ag+' para aplicar agora · ':''}Toque para ver os fungicidas</small></span><b aria-hidden="true">›</b></button>`;
+ else if(f.length)h+=`<button type="button" class="alerta ok" data-go="fung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg><span>Fungicidas em dia<small>Nenhum talhão atrasado</small></span><b aria-hidden="true">›</b></button>`;
+ const seg=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return +x},hoje=seg(new Date()),W=7*864e5,N=8,v=Array(N).fill(0);
+ sel().forEach(S=>S.ap.forEach(a=>{if(!a.d)return;const i=N-1-Math.round((hoje-seg(a.d))/W);if(i>=0&&i<N)v[i]+=a.ha}));
+ if(v.some(x=>x>0)){const mx=Math.max(...v),ps=v[N-2],an=v[N-3],pc=an>0?Math.round((ps-an)/an*100):null,lb=i=>{const d=new Date(hoje-(N-1-i)*W);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
+  h+=`<section class="semc" aria-label="Hectares por semana"><div class="semt"><span>Hectares por semana</span><b>${esc(ha(v[N-1]))} <small>esta semana</small></b></div>
+  <div class="barras">${v.map((x,i)=>`<div class="${i===N-1?'at':''}" style="height:${mx?Math.max(4,x/mx*100):4}%;--d:${i*40}ms" title="${esc(lb(i)+': '+ha(x))}"></div>`).join('')}</div>
+  <div class="bl">${v.map((x,i)=>`<span>${i===N-1?'agora':lb(i)}</span>`).join('')}</div>
+  <p class="semn">Semana passada: <b>${esc(ha(ps))}</b>${pc===null?'':` <span class="${pc>=0?'up':'dn'}">${pc>=0?'↑':'↓'} ${Math.abs(pc)}%</span> em relação à anterior`}</p></section>`}
+ return h}
 function render(){if(!D)return;cardN=0;const {rec,fung}=D;
   const c=calc(sel(),inPer), P=perLabel(), A=atSaldo();
   const cnt=k=>fung.filter(f=>f.st===k).length;
-  const oc=localStorage.getItem('ocultoDrone')==='1';let h=filterBar().replace('<label class="msel">',`<button type="button" class="olho" data-olho aria-pressed="${oc}" aria-label="${oc?'Mostrar valores':'Esconder valores'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${oc?'<path d="M4 4l16 16"/>':''}</svg></button><label class="msel">`);
+  const oc=localStorage.getItem('ocultoDrone')==='1';let h=filterBar().replace('<!--olho-->',`<button type="button" class="olho" data-olho aria-pressed="${oc}" aria-label="${oc?'Mostrar valores':'Esconder valores'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${oc?'<path d="M4 4l16 16"/>':''}</svg></button>`);
+  h+=topo();
   if(dono()){h+=card('lucro','Lucro · '+P,brl(c.lucro),ha(c.haT)+' aplicados'+(c.n?' em '+c.n+' lançamentos':''),
     lines([['Aplicações cobradas ('+ha(c.haC)+')',brl(c.rec)],['Gastos pagos pelo AT','− '+brl(c.AT)],['Gastos pagos por mim (IT)','− '+brl(c.ITx)],...(c.RTd?[['Gastos do RT que vou pagar','− '+brl(c.RTd)]]:[]),['Comissão do Leandro ('+ha(c.haL)+')','− '+brl(c.comGer)],['Lucro',brl(c.lucro),1]])+
     (c.equip?lines([['Lucro sem contar drones e carregador',brl(c.lucro+c.equip)]]):'')+
@@ -395,7 +410,7 @@ function render(){if(!D)return;cardN=0;const {rec,fung}=D;
   h+=card('ha','Hectares · '+P,ha(c.haT),'Inácio '+ha(c.haI)+' · Leandro '+ha(c.haL),
     '<p class="note">Por fazenda</p>'+lines(top(c.faz))+'<p class="note">Por aplicação</p>'+lines(top(c.tipo)));
   $('#v-inicio').innerHTML=oc?h.replace(/(−\s?|-)?R\$\s?[\d.]+,\d{2}/g,'R$ ****'):h;renderHist();renderFung();if(dono()){renderCad();if(!F)lancarHome();if(!RP||!RP.itens)renderRap()}}
-$('#v-inicio').addEventListener('click',e=>{if(e.target.closest('[data-olho]')){localStorage.setItem('ocultoDrone',localStorage.getItem('ocultoDrone')==='1'?'0':'1');render();return}if(onFilter(e))return;const b=e.target.closest('.card>button');if(!b)return;const id=b.parentNode.dataset.c;open[id]=!open[id];justId=open[id]?id:null;render();justId=null});
+$('#v-inicio').addEventListener('click',e=>{if(e.target.closest('[data-go]')){go(e.target.closest('[data-go]').dataset.go);return}if(e.target.closest('[data-olho]')){localStorage.setItem('ocultoDrone',localStorage.getItem('ocultoDrone')==='1'?'0':'1');render();return}if(onFilter(e))return;const b=e.target.closest('.card>button');if(!b)return;const id=b.parentNode.dataset.c;open[id]=!open[id];justId=open[id]?id:null;render();justId=null});
 $('#v-inicio').addEventListener('change',onFilterSel);
 
 /* ---------- talhões / fungicidas ---------- */
