@@ -147,7 +147,9 @@ input,select{width:100%;min-height:48px;border:1px solid var(--line);border-radi
 .fu.s-bad{border-left-color:#c62828;background:light-dark(#fdecea,#2a1513)}.fu.s-bad .pill{background:#c62828}
 .fu.s-warn{border-left-color:#e07b00;background:light-dark(#fff3e0,#2a1f0f)}.fu.s-warn .pill{background:#e07b00}
 .fu.s-wait{border-left-color:#1e63c8;background:light-dark(#e8f0fd,#121d2e)}.fu.s-wait .pill{background:#1e63c8}
-.fu.s-ok .pill{background:light-dark(#dff1e5,#1b2c21);color:light-dark(#1f5a36,#7fd19c)}
+.fu.dscr{display:flex;gap:8px;margin:0 0 10px;font-size:13px;color:var(--mut)}.dscr span{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}.dscr b{display:block;font:800 18px Archivo,sans-serif;color:var(--ink)}
+.s-f3 .pill{background:light-dark(#e8eefc,#1c2540);color:light-dark(#1d4ed8,#9db6ff)}.s-dsc .pill{background:light-dark(#fdf0dc,#3a2a12);color:light-dark(#a15c07,#f3b96a)}
+.s-ok .pill{background:light-dark(#dff1e5,#1b2c21);color:light-dark(#1f5a36,#7fd19c)}
 .fu .dap{color:var(--ink);font-weight:700}
 .fu .ar{font-weight:400;color:var(--mut);font-size:14px}
 .fsums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -196,7 +198,7 @@ nav button{transition:color .2s}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .pri{flex:none;padding:0 18px}
 </style>
 <section id="v-cad" class="view" hidden></section>
-<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 26/12 · 5</p>
+<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 30/12 · 1</p>
 </main>
 
 <style>
@@ -389,7 +391,7 @@ function render(){if(!D)return;cardN=0;const {rec,fung}=D;
     lines([['Total a pagar',brl(pend),1]])+
     `<p class="note">O salário de cada mês vence no dia 1 do mês seguinte. No período escolhido, ${dono()?'o Leandro gerou':'você gerou'} ${esc(brl(c.comGer))} de comissão.</p>`+lines(D.pagL.map(p=>['Comissão paga em '+fd(p.d),brl(p.v)])));
   const mx=Math.max(0,...fung.filter(f=>f.st==='ATRASADO').map(f=>-dias(f.ate)||0)),haSt=k=>fung.filter(f=>f.st===k).reduce((s2,f)=>s2+Math.max(0,(f.area||0)-(f.haA||0)),0);
-  h+=card('fung','Fungicidas',cnt('ATRASADO')?ha(haSt('ATRASADO'))+' atrasados':ha(haSt('APLICAR'))+' para aplicar',(cnt('ATRASADO')?cnt('ATRASADO')+(cnt('ATRASADO')===1?' talhão':' talhões')+(mx?', até '+mx+' dias':'')+' · '+ha(haSt('APLICAR'))+' para aplicar · ':cnt('APLICAR')+' talhões · ')+cnt('AGUARDAR')+' aguardando · '+cnt('CONCLUÍDO')+' concluídos',
+  h+=card('fung','Fungicidas',cnt('ATRASADO')?ha(haSt('ATRASADO'))+' atrasados':ha(haSt('APLICAR'))+' para aplicar',(cnt('ATRASADO')?cnt('ATRASADO')+(cnt('ATRASADO')===1?' talhão':' talhões')+(mx?', até '+mx+' dias':'')+' · '+ha(haSt('APLICAR'))+' para aplicar · ':cnt('APLICAR')+' talhões · ')+cnt('AGUARDAR')+' aguardando · '+cnt('DESSECADO')+(cnt('DESSECADO')===1?' dessecado · ':' dessecados · ')+(cnt('DESSECANDO')?cnt('DESSECANDO')+' dessecando · ':'')+cnt('CONCLUÍDO')+' sem dessecar',
     lines(fung.filter(f=>f.st==='ATRASADO'||f.st==='APLICAR').map(f=>[f.tal+' · '+f.prox+' · '+ha(f.area||0),prazo(f)]))+'<p class="note">Veja todos na aba Fungicidas.</p>');
   const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,ha(v)]);
   h+=card('ha','Hectares · '+P,ha(c.haT),'Inácio '+ha(c.haI)+' · Leandro '+ha(c.haL),
@@ -407,21 +409,24 @@ let FBASE='ini';try{FBASE=localStorage.getItem('fungBase')||'ini'}catch(e){}
 const FMIN=0.8,FEXC=['vander','casa lazinho'];
 function computeFung(){const hoje=new Date();hoje.setHours(0,0,0,0);const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
  return D.tal.filter(t=>t.plantio).map(t=>{const lv={};
-  D.S.ap.forEach(a=>{const m=String(a.tipo).match(/fungicida\s*(\d)/i);if(m&&a.d&&talMatch(t,a.tal,a.faz))(lv[m[1]]=lv[m[1]]||[]).push(a)});
+  const dsc=[];D.S.ap.forEach(a=>{if(!a.d||!talMatch(t,a.tal,a.faz))return;const m=String(a.tipo).match(/fungicida\s*(\d)/i);if(m)(lv[m[1]]=lv[m[1]]||[]).push(a);else if(/desseca/i.test(a.tipo)&&+a.d>+t.plantio)dsc.push(a)});
   const soma=n=>(lv[n]||[]).reduce((s,a)=>s+a.ha,0),feito=n=>!!lv[n]&&(!t.area||FEXC.some(x=>nrm(x)===nrm(t.nome))||soma(n)>=t.area*FMIN||[1,2,3].some(m=>m>n&&lv[m]));
   const top=[3,2,1].find(feito)||0,L=lv[top]||[],ds=L.map(a=>+a.d),haP=soma(top),haA=top<3?soma(top+1):0;
   const ref=ds.length?new Date(FBASE==='fim'?Math.max(...ds):Math.min(...ds)):null,dap=Math.round((hoje-t.plantio)/864e5);
   let st='CONCLUÍDO',de=null,ate=null;
   if(top<3){const base=top?ref:t.plantio,[a,b]=top?[15,20]:[35,40];de=add(base,a);ate=add(base,b);st=hoje<de?'AGUARDAR':hoje<=ate?'APLICAR':'ATRASADO'}
-  return {tal:t.nome,faz:t.faz,area:t.area,plantio:fd(t.plantio),dap:String(dap),ult:top?'F'+top+' em '+fd(ref):'nenhum',haP,haA,top,prox:top>=3?'FINALIZADO':'F'+(top+1),de:fd(de),ate:fd(ate),st}})}
+  const haD=dsc.reduce((s,a)=>s+a.ha,0),dD=dsc.length?fd(new Date(Math.min(...dsc.map(a=>+a.d)))):'',dF=dsc.length?fd(new Date(Math.max(...dsc.map(a=>+a.d)))):'';
+  if(dsc.length){st=(!t.area||FEXC.some(x=>nrm(x)===nrm(t.nome))||haD>=t.area*FMIN)?'DESSECADO':'DESSECANDO';de=ate=null}
+  return {tal:t.nome,faz:t.faz,area:t.area,plantio:fd(t.plantio),dap:String(dap),ult:top?'F'+top+' em '+fd(ref):'nenhum',haP,haA,top,prox:top>=3?'FINALIZADO':'F'+(top+1),de:fd(de),ate:fd(ate),st,haD,dD,dF,fx:top?fd(top===3?new Date(Math.max(...ds)):ref):''}})}
 const dias=d=>{const x=dt(d);if(!x)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((x-t)/864e5)};
 function prazo(f){if(f.st==='ATRASADO'){const n=-dias(f.ate);return n>0?n+(n===1?' dia':' dias')+' de atraso':'atrasado'}
   if(f.st==='APLICAR'){const n=dias(f.ate);return n===0?'último dia hoje':n===1?'falta 1 dia':'faltam '+n+' dias'}
   if(f.st==='AGUARDAR'){const n=dias(f.de);return n===1?'começa amanhã':'começa em '+n+' dias'}return ''}
-function renderFung(){if(!D)return;const ord={ATRASADO:0,APLICAR:1,AGUARDAR:2,'CONCLUÍDO':3},cls={ATRASADO:'s-bad',APLICAR:'s-warn',AGUARDAR:'s-wait','CONCLUÍDO':'s-ok'};
+function renderFung(){if(!D)return;const ord={ATRASADO:0,APLICAR:1,DESSECANDO:2,AGUARDAR:3,'CONCLUÍDO':4,DESSECADO:5},cls={ATRASADO:'s-bad',APLICAR:'s-warn',AGUARDAR:'s-wait','CONCLUÍDO':'s-f3',DESSECANDO:'s-dsc',DESSECADO:'s-ok'},PL={'CONCLUÍDO':'FALTA DESSECAR',DESSECANDO:'DESSECANDO',DESSECADO:'DESSECADO'};
  const L=[...D.fung].sort((a,b)=>(ord[a.st]??9)-(ord[b.st]??9)||num(b.dap)-num(a.dap));
  const sm=[['ATRASADO','Atrasados','s-bad'],['APLICAR','Aplicar agora','s-warn'],['AGUARDAR','Aguardando','s-wait']].map(([k,t,c])=>{const F2=D.fung.filter(f=>f.st===k);return `<div class="fsum ${c}"><span>${t}</span><b class="n">${esc(ha(F2.reduce((a,f)=>a+Math.max(0,(f.area||0)-(f.haA||0)),0)))}</b><small>${F2.length} ${F2.length===1?'talhão':'talhões'}</small></div>`}).join('');
- $('#v-fung').innerHTML='<div class="fsums">'+sm+'</div><p class="note" style="margin:0 0 10px">'+esc(D.S.nome)+'. Um fungicida conta como feito quando passa de 80% da área do talhão. F1 de 35 a 40 dias após o plantio (DAP); F2 e F3 de 15 a 20 dias após o '+(FBASE==='fim'?'último':'primeiro')+' dia do fungicida anterior. Áreas e datas de plantio ficam em Cadastros.</p>'+(L.length?'':'<p class="msg">Nenhum talhão com data de plantio. Cadastre em Cadastros.</p>')+L.map((f,i)=>`<div class="it fu ${cls[f.st]||''}" style="--i:${Math.min(i,12)}"><button type="button"><span class="a">${esc(f.tal)}${f.area?' <span class="ar">· '+esc(ha(f.area))+'</span>':''}</span><span class="v"><span class="pill">${esc(f.st)}</span></span><span class="b"><b class="dap n">DAP ${esc(f.dap)}</b>${prazo(f)?' · <b class="prz">'+esc(prazo(f))+'</b>':''} · ${f.prox!=='FINALIZADO'?(f.haA>0?esc(f.prox)+' em andamento: '+esc(ha(f.haA))+(f.area?' de '+esc(ha(f.area)):''):'Próximo: '+esc(f.prox))+(f.de?' · '+esc(f.de)+' a '+esc(f.ate):''):'Todos os fungicidas feitos'}</span></button><div class="x">${lines([['Fazenda',f.faz||'—'],['Plantio',f.plantio],['Último fungicida',f.ult],...(f.top?[['Área feita no F'+f.top,ha(f.haP)+(f.area?' de '+ha(f.area):'')]]:[]),...(f.haA>0?[['Feito no '+f.prox,ha(f.haA)+(f.area?' de '+ha(f.area)+' (faltam '+ha(Math.max(0,f.area-f.haA))+')':'')]]:[]),['DAP hoje',f.dap]])}</div></div>`).join('');}
+ const dO=D.fung.filter(f=>f.st==='DESSECADO'),dA=D.fung.filter(f=>f.st==='DESSECANDO'),f3=D.fung.filter(f=>f.st==='CONCLUÍDO');
+ $('#v-fung').innerHTML='<div class="fsums">'+sm+'</div>'+'<div class="dscr"><span><b>'+dO.length+'</b> '+(dO.length===1?'dessecado':'dessecados')+'</span><span><b>'+dA.length+'</b> dessecando</span><span><b>'+f3.length+'</b> '+(f3.length===1?'falta dessecar':'faltam dessecar')+'</span></div>'+'<p class="note" style="margin:0 0 10px">'+esc(D.S.nome)+'. Um fungicida conta como feito quando passa de 80% da área do talhão. F1 de 35 a 40 dias após o plantio (DAP); F2 e F3 de 15 a 20 dias após o '+(FBASE==='fim'?'último':'primeiro')+' dia do fungicida anterior. Dessecação lançada depois do plantio conta como dessecação da soja e também vale quando passa de 80% da área. Áreas e datas de plantio ficam em Cadastros.</p>'+(L.length?'':'<p class="msg">Nenhum talhão com data de plantio. Cadastre em Cadastros.</p>')+L.map((f,i)=>`<div class="it fu ${cls[f.st]||''}" style="--i:${Math.min(i,12)}"><button type="button"><span class="a">${esc(f.tal)}${f.area?' <span class="ar">· '+esc(ha(f.area))+'</span>':''}</span><span class="v"><span class="pill">${esc(PL[f.st]||f.st)}</span></span><span class="b"><b class="dap n">DAP ${esc(f.dap)}</b>${prazo(f)?' · <b class="prz">'+esc(prazo(f))+'</b>':''} · ${f.st==='DESSECADO'?'Dessecado em '+esc(f.dF===f.dD?f.dD:f.dD+' a '+f.dF)+' · '+esc(ha(f.haD))+(f.area?' de '+esc(ha(f.area)):''):f.st==='DESSECANDO'?'Dessecação em andamento: '+esc(ha(f.haD))+(f.area?' de '+esc(ha(f.area)):'')+' · começou em '+esc(f.dD):f.prox!=='FINALIZADO'?(f.haA>0?esc(f.prox)+' em andamento: '+esc(ha(f.haA))+(f.area?' de '+esc(ha(f.area)):''):'Próximo: '+esc(f.prox))+(f.de?' · '+esc(f.de)+' a '+esc(f.ate):''):'F3 feito em '+esc(f.fx)+' · falta dessecar'}</span></button><div class="x">${lines([['Fazenda',f.faz||'—'],['Plantio',f.plantio],['Último fungicida',f.ult],...(f.top?[['Área feita no F'+f.top,ha(f.haP)+(f.area?' de '+ha(f.area):'')]]:[]),...(f.haA>0?[['Feito no '+f.prox,ha(f.haA)+(f.area?' de '+ha(f.area)+' (faltam '+ha(Math.max(0,f.area-f.haA))+')':'')]]:[]),...(f.haD?[['Dessecação',ha(f.haD)+(f.area?' de '+ha(f.area):'')+' · '+(f.dF===f.dD?f.dD:f.dD+' a '+f.dF)]]:[]),['DAP hoje',f.dap]])}</div></div>`).join('');}
 $('#v-fung').addEventListener('click',e=>{const it=e.target.closest('.it>button');if(it)it.parentNode.classList.toggle('open')});
 
 /* ---------- Lançar ---------- */
