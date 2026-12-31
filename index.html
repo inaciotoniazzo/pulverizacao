@@ -198,7 +198,7 @@ nav button{transition:color .2s}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .pri{flex:none;padding:0 18px}
 </style>
 <section id="v-cad" class="view" hidden></section>
-<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 31/12 · 1</p>
+<p class="note" id="rod" style="text-align:center;margin:18px 0 0">Os dados ficam na planilha do Google “DRONE - Safra 26/27”. Toda mudança feita pelo app fica anotada na aba REGISTRO.<br>Versão do app: 31/12 · 2</p>
 </main>
 
 <style>
@@ -632,8 +632,23 @@ let RP=null;
 const toks=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/(\d)[,.](\d)/g,'$1§$2').split(/[^a-z0-9§*]+/).filter(Boolean).map(x=>x.replace('§','.'));
 const nz=s=>nrm(s).replace(/(^|\D)0+(?=\d)/g,'$1');
 function achaTal(seg,txt){const tk=toks(seg);let best=null;
- for(const t of D.tal)for(const nome of [t.nome,...t.al]){if(/\*/.test(nome))continue;const c=nz(nome);if(!c)continue;
+ for(const t of D.tal)for(const nome of [t.nome,...t.al]){if(/\*/.test(nome))continue;const c=nz(nome).replace(/\+/g,'');if(!c)continue;
   for(let i=0;i<tk.length;i++)for(let j=i+1;j<=Math.min(tk.length,i+4);j++)if(nz(tk.slice(i,j).join(''))===c){const sc=c.length*10+(txt&&nrm(txt).includes(nrm(t.faz))?5:0)+D.S.ap.filter(a=>talMatch(t,a.tal,a.faz)).length/1000;if(!best||sc>best.sc)best={t,sc}}}
+ return best?best.t:achaTal2(tk,txt)}
+const TSW=new Set('ha hectare hectares dia ontem anteontem hoje leandro eu inacio fungicida fungicidas pos pre dessecacao desseca dessecar dessequei cata no na nos nas do da de dos das em e o a os as fiz feito fizemos apliquei aplicou aplicamos aplicado talhao talhoes tal t faz fazenda toda todo tudo inteiro inteira area f1 f2 f3 com pra para que ja mais'.split(' ')),TGEN=new Set('area nova novo velha velho grande pequeno sul norte baixo alto casa'.split(' '));
+const lev=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++){d[i]=[i];for(let j=1;j<=n;j++)d[i][j]=i?0:j}for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]};
+function achaTal2(tk,txt){const w=tk.filter(x=>x.length>=3&&!TSW.has(x)&&!/\d/.test(x));if(!w.length)return null;
+ const core=n=>toks(n).filter(x=>!['t','tal','talhao'].includes(x)),win=[];for(let i=0;i<w.length;i++)for(let j=i+1;j<=Math.min(w.length,i+3);j++)win.push(w.slice(i,j).join(''));
+ const cores=D.tal.map(t=>core(t.nome).join(''));let best=null;
+ D.tal.forEach((t,ti)=>{let s=0;
+  for(const nome of [t.nome,...t.al]){if(!nome)continue;
+   if(/\*/.test(nome)){const pat=nz(nome.replace(/\*/g,''));if(pat.length>=3&&win.some(x=>x.includes(pat)))s=Math.max(s,85);continue}
+   const cw=core(nome),cf=cw.join('');if(!cf||/\d/.test(cf))continue;
+   if(win.includes(cf))s=Math.max(s,90);
+   if(cw.length>1)cw.forEach(k=>{if(k.length>=4&&!TGEN.has(k)&&w.includes(k))s=Math.max(s,60)});
+   if(cf.length>=6)w.forEach(x=>{if(x.length>=3&&cf.startsWith(x)&&cores.filter(c=>c.startsWith(x)).length===1)s=Math.max(s,55)});
+   if(cf.length>=4)win.forEach(x=>{if(cf.length<5&&(x.length!==cf.length||x[0]!==cf[0]))return;const d=lev(x,cf);if(d<=(cf.length>=8?2:1))s=Math.max(s,50-d*5)})}
+  if(!s)return;const sc=s+(txt&&nrm(txt).includes(nrm(t.faz))?5:0)+D.S.ap.filter(a=>talMatch(t,a.tal,a.faz)).length/1000;if(!best||sc>best.sc)best={t,sc}});
  return best&&best.t}
 function tipoDe(s){const z=toks(s).join(' ');let m=z.match(/fungicida (\d)|\bf(\d)\b/);let t=m?'fungicida '+(m[1]||m[2]):/\bcata\b/.test(z)?'cata (não cobrar)':/desseca/.test(z)?'dessecação':/\bpos\b/.test(z)?'pós':/\bpre\b/.test(z)?'Pre':'';
  if(!t)return '';const k=D.tipos.find(x=>nrm(x)===nrm(t));return k||t}
